@@ -2,109 +2,88 @@
 
 # 🛰️ SpaceDocs AI
 
-### *Talk to NASA, ISRO & Space Research documents — in plain English.*
+### *A conversational document-intelligence platform — chat with your PDFs, DOCX, TXT & PPTX files.*
 
-An AI-powered **Retrieval-Augmented Generation (RAG)** system that turns dense aerospace papers, mission reports, and engineering manuals into an interactive, conversational knowledge base.
+A Next.js web application where users sign up, upload documents, and ask an AI questions about them. The frontend is fully built; document chat is wired to a live Gemini-powered backend, while summaries, translation, collections, and analytics currently ship as UI-ready placeholders.
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![LangChain](https://img.shields.io/badge/LangChain-RAG%20Framework-1C3C3C?style=flat-square&logo=langchain&logoColor=white)](https://www.langchain.com/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-Frontend-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector%20Store-4B0082?style=flat-square)](https://www.trychroma.com/)
+[![Next.js](https://img.shields.io/badge/Next.js-14.2.5-black?style=flat-square&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-18.3.1-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Supabase](https://img.shields.io/badge/Supabase-Auth%20%7C%20DB%20%7C%20Storage-3ECF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
+[![Gemini](https://img.shields.io/badge/Gemini-1.5%20Flash-4285F4?style=flat-square&logo=googlegemini&logoColor=white)](https://ai.google.dev/)
+[![Tailwind](https://img.shields.io/badge/TailwindCSS-3.4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](#-license)
-[![Status](https://img.shields.io/badge/Status-Active%20Development-yellow?style=flat-square)](#)
-[![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen?style=flat-square)](#)
 
 </div>
 
 <br/>
 
-> **Internship Track:** I2 – Document Q&A (RAG) &nbsp;|&nbsp; **Duration:** 5 Weeks &nbsp;|&nbsp; **Type:** Applied Machine Learning
+> **Stack at a glance:** Next.js (App Router) frontend → Supabase (Auth, Postgres, Storage) → Supabase Edge Function → Google Gemini API
 
 ---
 
-## 🎬 Demo
+## 📖 Table of Contents
+
+- [What This Actually Is](#-what-this-actually-is)
+- [Features — Live vs. Planned](#-features--live-vs-planned)
+- [Tech Stack](#️-tech-stack)
+- [Architecture](#️-architecture)
+- [Folder Structure](#-folder-structure)
+- [Data Model](#-data-model)
+- [Setup & Installation](#️-setup--installation)
+- [Environment Variables](#-environment-variables)
+- [Deployment](#️-deployment)
+- [Known Limitations](#️-known-limitations)
+- [Roadmap](#-roadmap)
+- [License](#-license)
+
+---
+
+## 🧩 What This Actually Is
+
+SpaceDocs AI is a **Next.js 14 App Router** application backed by **Supabase** (authentication, Postgres database, and file storage) and a single **Supabase Edge Function** that proxies chat questions to the **Gemini 1.5 Flash** API.
+
+The landing page markets a full document-intelligence suite (OCR, 16+ language translation, multi-document comparison, flashcards, quizzes, deep search). Today, two things are genuinely functional end-to-end:
+
+1. **Document management** — drag-and-drop upload to Supabase Storage, with metadata rows written to a `documents` table, list/search/download/delete.
+2. **AI Chat** — a chat UI that (optionally) attaches one uploaded document's extracted text as context and forwards the question to a Supabase Edge Function, which calls the Gemini API and returns a plain-text answer.
+
+Everything else in the sidebar (Summaries, Translations, Collections, History, Favorites, Analytics) is currently a styled **empty-state placeholder page** — the UI shell exists, the underlying logic does not yet.
+
+---
+
+## ✨ Features — Live vs. Planned
 
 <table>
-<tr>
-<td align="center" width="50%">
+<tr><th width="34%">✅ Implemented</th><th width="33%">🧱 UI Shell Only</th><th width="33%">📝 Marketed on Landing Page (not yet built)</th></tr>
+<tr valign="top"><td>
 
-**🌐 Live App**
-
-[![Open in Streamlit](https://img.shields.io/badge/🚀_Launch_App-Streamlit_Cloud-FF4B4B?style=for-the-badge)](https://your-app-url.streamlit.app)
-
-*`<insert deployed Streamlit Cloud URL here>`*
-
-</td>
-<td align="center" width="50%">
-
-**🎥 Walkthrough Video**
-
-[![Watch Demo](https://img.shields.io/badge/▶️_Watch_Demo-Loom-7B68EE?style=for-the-badge)](https://www.loom.com/share/your-video-id)
-
-*`<insert Loom video link here>`*
-
-</td>
-</tr>
-</table>
-
----
-
-## 🧩 Problem Statement
-
-> Scientific and aerospace literature — NASA technical papers, ISRO mission reports, satellite engineering manuals — is **information-dense, jargon-heavy, and time-consuming to navigate**. Researchers and students often spend more time *searching* for an answer than *understanding* it.
-
-**SpaceDocs AI** solves this by letting users upload space-domain PDFs and ask natural-language questions, receiving grounded, citation-backed answers instead of having to manually skim hundreds of pages.
-
-### 🎯 Motivation
-
-- Space research documents are scattered across PDFs, reports, and manuals with inconsistent structure.
-- Keyword search (Ctrl+F) fails when the user doesn't know the exact terminology used in the source.
-- Generic LLMs hallucinate facts when asked about niche aerospace content they were never reliably trained on.
-- There is no lightweight, open, conversational interface purpose-built for **space & aerospace document exploration**.
-
-### ✅ Objectives
-
-| # | Objective |
-|---|-----------|
-| 1 | Build a robust ingestion pipeline that parses multi-format space-domain PDFs |
-| 2 | Implement semantic chunking + embedding for accurate retrieval |
-| 3 | Ground every LLM answer in retrieved context with **visible source citations** |
-| 4 | Provide guardrails so the system says *"I don't know"* instead of hallucinating |
-| 5 | Add value-added features — summarization, quizzes, document comparison |
-| 6 | Evaluate the pipeline quantitatively using **RAGAS** metrics |
-| 7 | Ship a publicly deployed, demo-ready Streamlit application |
-
----
-
-## ✨ Features
-
-<table>
-<tr><td>
-
-- 📄 Upload one or multiple PDFs
-- 🔍 Automatic PDF parsing (PyMuPDF)
-- ✂️ Intelligent semantic chunking
-- 🧬 Embedding generation
-- 🗄️ Vector database storage (ChromaDB)
-- 🎯 Semantic retrieval (top-k similarity)
+- Email/password sign up, login, forgot-password (Supabase Auth)
+- Session persistence & protected `/dashboard/*` routes
+- Drag-and-drop file upload (PDF/DOCX/TXT/PPTX/MD, 100MB cap) to Supabase Storage
+- Document list — search, download (signed URL), delete
+- AI Chat: ask a question, optionally attach one document, get a Gemini-generated answer
+- Responsive sidebar/dashboard shell with collapsible mobile nav
 
 </td><td>
 
-- 💬 Conversational Question Answering
-- 📌 Source citations for every answer
-- 🕓 Persistent conversation history
-- 📊 Confidence scores per response
-- 📝 Automatic document summaries
-- 🧠 Quiz generation from document content
+- Summaries page (empty state)
+- Translations page (empty state)
+- Collections page (empty state)
+- History page (empty state)
+- Favorites page (empty state)
+- Analytics page (static zeroed stat cards)
+- Settings page (profile/notification form — not persisted)
 
 </td><td>
 
-- 🔁 Compare two documents side-by-side
-- 🚧 Out-of-domain guardrails
-- 🤷 Graceful "I don't know" handling
-- 🖥️ Clean, responsive Streamlit UI
-- 📚 Multi-document knowledge base
-- ⚡ Fast vector-based retrieval
+- OCR for scanned PDFs
+- Vector embeddings & semantic retrieval (RAG with citations/confidence scores)
+- 16+ language document translation
+- Multi-document side-by-side comparison
+- Flashcard & quiz generation
+- Meeting-minutes / blog-post conversion
+- Deep search across all documents
 
 </td></tr>
 </table>
@@ -115,16 +94,16 @@ An AI-powered **Retrieval-Augmented Generation (RAG)** system that turns dense a
 
 | Layer | Technology | Purpose |
 |---|---|---|
-| 🐍 **Language** | Python 3.10+ | Core application logic |
-| 🎨 **Frontend** | Streamlit | Interactive chat UI |
-| 🔗 **Orchestration** | LangChain | RAG pipeline & chaining |
-| 🗄️ **Vector Database** | ChromaDB | Embedding storage & similarity search |
-| 🧬 **Embeddings** | BAAI BGE-Large / Gemini Embeddings | Text → vector representation |
-| 🤖 **LLM** | Gemini 2.5 Flash / GPT-4o-mini | Answer generation & reasoning |
-| 📄 **PDF Processing** | PyMuPDF (fitz) | Text & layout extraction |
-| 📈 **Evaluation** | RAGAS | Faithfulness, relevancy, precision metrics |
-| ☁️ **Deployment** | Streamlit Cloud | Public hosting |
-| 🔧 **Version Control** | Git + GitHub | Source control & collaboration |
+| ⚛️ **Framework** | Next.js 14.2.5 (App Router) | Routing, SSR/CSR pages |
+| 🖥️ **UI** | React 18.3, TypeScript 5.5 | Component logic & type safety |
+| 🎨 **Styling** | Tailwind CSS 3.4, custom CSS (`globals.css`) | Utility-first styling, glassmorphism theme |
+| 🧩 **Icons** | lucide-react | Icon set used across all pages |
+| 🔐 **Auth** | Supabase Auth (`@supabase/supabase-js`) | Email/password auth, session management |
+| 🗄️ **Database** | Supabase Postgres | `documents` table (metadata) |
+| 📦 **File Storage** | Supabase Storage | Raw uploaded files, signed download URLs |
+| ⚡ **Backend Logic** | Supabase Edge Function (Deno) | `chat-with-docs` — proxies to Gemini |
+| 🤖 **LLM** | Google Gemini 1.5 Flash (REST API) | Answer generation |
+| ☁️ **Hosting** | Netlify (`netlify.toml` + `@netlify/plugin-nextjs`) | Frontend deployment target |
 
 ---
 
@@ -132,36 +111,37 @@ An AI-powered **Retrieval-Augmented Generation (RAG)** system that turns dense a
 
 ```mermaid
 flowchart TD
-    A[👤 User] -->|Uploads PDFs| B[📄 PyMuPDF Parser]
-    B --> C[✂️ Chunking Engine]
-    C --> D[🧬 Embedding Model<br/>BGE-Large / Gemini]
-    D --> E[(🗄️ ChromaDB<br/>Vector Store)]
-    A -->|Asks Question| F[🎯 Retriever]
-    E --> F
-    F --> G[🤖 LLM<br/>Gemini 2.5 Flash / GPT-4o-mini]
-    G --> H[📝 Answer Generation]
-    H --> I[📌 Citation Extraction]
-    I --> J[🖥️ Streamlit Interface]
-    J --> A
+    U[👤 User Browser] -->|Sign up / Login| A[🔐 Supabase Auth]
+    U -->|Drag & drop file| S[📦 Supabase Storage<br/>documents bucket]
+    U -->|Insert metadata| D[(🗄️ Supabase Postgres<br/>documents table)]
+    U -->|Ask a question<br/>+ optional doc context| F[⚡ Edge Function<br/>chat-with-docs]
+    F -->|REST call w/ prompt| G[🤖 Gemini 1.5 Flash API]
+    G -->|Generated answer| F
+    F -->|JSON answer| U
 
-    style A fill:#4B8BBE,color:#fff
-    style E fill:#6A0DAD,color:#fff
-    style G fill:#FF4B4B,color:#fff
-    style J fill:#1C3C3C,color:#fff
+    D -.->|list / search / download / delete| U
+    S -.->|signed URL| U
+
+    style A fill:#3ECF8E,color:#000
+    style S fill:#3ECF8E,color:#000
+    style D fill:#3ECF8E,color:#000
+    style F fill:#1C3C3C,color:#fff
+    style G fill:#4285F4,color:#fff
 ```
 
 <details>
 <summary><b>📋 Step-by-step flow</b></summary>
 
-1. **Upload** — User uploads one or more PDFs (NASA/ISRO reports, manuals, papers).
-2. **Parsing** — PyMuPDF extracts raw text while preserving structural cues.
-3. **Chunking** — Text is split into overlapping, semantically coherent chunks.
-4. **Embedding** — Each chunk is converted into a dense vector representation.
-5. **Storage** — Vectors are persisted in ChromaDB along with metadata (source, page).
-6. **Retrieval** — User query is embedded and matched against stored vectors (top-k).
-7. **Generation** — Retrieved context + query is passed to the LLM for a grounded answer.
-8. **Citation** — Source chunks/pages used are extracted and displayed.
-9. **Display** — Final answer, citations, and confidence score render in the Streamlit UI.
+1. **Auth** — User signs up/logs in via Supabase Auth (`lib/supabase.ts`, `lib/auth-context.tsx`). Session state is exposed app-wide through a React context and guards every `/dashboard/*` route.
+2. **Upload** — On the Documents page, files are dragged/dropped or browsed. Each file is streamed directly to a Supabase Storage bucket (`documents/<user_id>/<timestamp>-<filename>`), and a corresponding row (`name`, `storage_path`, `file_type`, `file_size`, `status`) is inserted into the `documents` Postgres table.
+3. **List & manage** — The Documents page queries the `documents` table (scoped to the logged-in user via Supabase Row Level Security) to render the file list, support search-by-name, generate 60-second signed download URLs, and delete both the storage object and DB row.
+4. **Chat** — On the Chat page, the user optionally attaches one uploaded document (via the paperclip picker) as context and types a question.
+5. **Edge Function call** — The frontend POSTs `{ question, documentText }` to the `chat-with-docs` Supabase Edge Function, authenticated with the Supabase anon key.
+6. **Prompt construction** — The Deno edge function builds a single prompt: if `documentText` is present, it instructs Gemini to answer strictly from that document's text; otherwise it falls back to a generic assistant prompt.
+7. **Generation** — The function calls `generativelanguage.googleapis.com`'s `gemini-1.5-flash:generateContent` endpoint with the constructed prompt and returns the first candidate's text.
+8. **Display** — The answer (or a friendly error message if the Gemini key is missing/the call fails) is rendered in the chat thread.
+
+> ⚠️ Note: there is currently **no chunking, embedding, or vector search step** — the entire extracted document text is passed directly in the prompt. This works for short documents but is not yet a true RAG pipeline (see [Roadmap](#-roadmap)).
 
 </details>
 
@@ -170,289 +150,191 @@ flowchart TD
 ## 📁 Folder Structure
 
 ```text
-spacedocs-ai/
+SpaceDocs-AI-main/
 │
-├── app.py                      # Streamlit entry point
-├── requirements.txt            # Python dependencies
-├── .env.example                # Sample environment variables
+├── app/
+│   ├── page.tsx                        # Public landing page (marketing/feature grid/FAQ)
+│   ├── layout.tsx                      # Root layout, wraps app in AuthProvider
+│   ├── globals.css                     # Theme tokens, glass-card/space-bg utility classes
+│   │
+│   ├── login/page.tsx                  # Login form (Supabase Auth)
+│   ├── signup/page.tsx                 # Signup form (Supabase Auth)
+│   ├── forgot-password/page.tsx        # Password reset request form
+│   │
+│   └── dashboard/
+│       ├── layout.tsx                  # Sidebar + topbar shell, route guard, sign-out
+│       ├── page.tsx                    # Dashboard home (stat cards, quick-tool tiles)
+│       ├── documents/page.tsx          # ✅ Upload / list / search / download / delete
+│       ├── chat/page.tsx               # ✅ AI Chat UI, calls chat-with-docs function
+│       ├── summaries/page.tsx          # 🧱 Placeholder
+│       ├── translations/page.tsx       # 🧱 Placeholder
+│       ├── collections/page.tsx        # 🧱 Placeholder
+│       ├── history/page.tsx            # 🧱 Placeholder
+│       ├── favorites/page.tsx          # 🧱 Placeholder
+│       ├── analytics/page.tsx          # 🧱 Static zeroed stats
+│       └── settings/page.tsx           # 🧱 Profile/notification form (not persisted)
 │
-├── src/
-│   ├── ingestion/
-│   │   ├── pdf_loader.py       # PyMuPDF-based PDF parsing
-│   │   └── chunker.py          # Text splitting / chunking logic
-│   │
-│   ├── embeddings/
-│   │   └── embedder.py         # Embedding model wrapper (BGE / Gemini)
-│   │
-│   ├── vectorstore/
-│   │   └── chroma_client.py    # ChromaDB initialization & queries
-│   │
-│   ├── rag/
-│   │   ├── retriever.py        # Semantic retrieval logic
-│   │   ├── chain.py            # LangChain RAG pipeline
-│   │   └── guardrails.py       # Out-of-domain / "I don't know" handling
-│   │
-│   ├── features/
-│   │   ├── summarizer.py       # Document summarization
-│   │   ├── quiz_generator.py   # Quiz generation module
-│   │   └── doc_comparator.py   # Compare two documents feature
-│   │
-│   └── evaluation/
-│       └── ragas_eval.py       # RAGAS-based pipeline evaluation
+├── components/
+│   └── logo.tsx                        # SaturnLogo SVG brand mark
 │
-├── data/
-│   ├── raw_pdfs/                # Source PDF corpus (NASA, ISRO, etc.)
-│   └── chroma_db/                # Persisted vector store
+├── lib/
+│   ├── supabase.ts                     # Supabase client init (URL + anon key)
+│   └── auth-context.tsx                # React context: user, session, loading, signOut
 │
-├── notebooks/
-│   └── experiments.ipynb       # Prototyping & evaluation notebooks
+├── supabase/
+│   └── functions/
+│       └── chat-with-docs/index.ts     # Deno Edge Function → Gemini 1.5 Flash proxy
 │
-└── docs/
-    └── architecture.png        # Architecture diagram export
+├── components.json                     # shadcn/ui-style component config
+├── tailwind.config.ts                  # Tailwind theme extensions
+├── postcss.config.js
+├── next.config.js                      # ESLint-on-build disabled, unoptimized images
+├── netlify.toml                        # Netlify build config (@netlify/plugin-nextjs)
+├── tsconfig.json
+├── package.json
+└── package-lock.json
 ```
 
 ---
 
-## ⚙️ Installation Guide
+## 🗄️ Data Model
 
-### 📋 Prerequisites
+The only table referenced in code is `documents` (schema inferred from usage — no migration files are checked into this repo, so it was provisioned directly in the Supabase dashboard):
 
-| Requirement | Version / Notes |
-|---|---|
-| Python | 3.10 or higher |
-| pip | Latest |
-| Git | Any recent version |
-| API Key | Gemini API key **or** OpenAI API key |
-| RAM | 8 GB+ recommended for local embedding models |
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid | Primary key |
+| `name` | text | Original filename |
+| `storage_path` | text | Path inside the `documents` Storage bucket |
+| `file_type` | text | Extension (`pdf`, `docx`, `txt`, `pptx`, `md`) |
+| `file_size` | bigint | Bytes |
+| `status` | text | e.g. `uploaded` |
+| `extracted_text` | text \| null | Used as chat context when a document is attached |
+| `created_at` | timestamptz | Used for sort order & relative-time display |
 
-### 🔑 Environment Variables
+> There is no code path in this repo that populates `extracted_text` after upload — text extraction from the raw file is a gap to fill in (see [Roadmap](#-roadmap)).
 
-Create a `.env` file in the project root:
+---
 
-```env
-# Choose ONE LLM provider
-GOOGLE_API_KEY=your_gemini_api_key_here
-OPENAI_API_KEY=your_openai_api_key_here
+## ⚙️ Setup & Installation
 
-# Embedding configuration
-EMBEDDING_PROVIDER=gemini          # or "bge"
-EMBEDDING_MODEL=models/embedding-001
+### Prerequisites
 
-# Vector store
-CHROMA_PERSIST_DIR=./data/chroma_db
+- Node.js 18+ and npm
+- A [Supabase](https://supabase.com/) project (Auth + Postgres + Storage enabled)
+- A `documents` Storage bucket and a `documents` table matching the [Data Model](#-data-model) above
+- A [Google AI Studio](https://aistudio.google.com/) Gemini API key
 
-# App settings
-LLM_MODEL=gemini-2.5-flash         # or "gpt-4o-mini"
-TOP_K_RETRIEVAL=5
-```
-
-> ⚠️ **Never commit your `.env` file.** It is already included in `.gitignore`.
-
-### 🚀 Setup Instructions
+### Install
 
 ```bash
-# 1️⃣ Clone the repository
-git clone https://github.com/<your-username>/spacedocs-ai.git
-cd spacedocs-ai
-
-# 2️⃣ Create a virtual environment
-python -m venv venv
-source venv/bin/activate      # On Windows: venv\Scripts\activate
-
-# 3️⃣ Install dependencies
-pip install -r requirements.txt
-
-# 4️⃣ Configure environment variables
-cp .env.example .env
-# then edit .env with your API keys
+git clone <your-repo-url>
+cd SpaceDocs-AI-main
+npm install
 ```
 
-### ▶️ Running Locally
+### Configure environment variables
+
+Create a `.env.local` file in the project root:
 
 ```bash
-streamlit run app.py
+NEXT_PUBLIC_SUPABASE_URL=your-supabase-project-url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+```
+
+> ⚠️ `lib/supabase.ts` currently ships with a **hardcoded fallback URL and anon key**. Replace these with your own project's credentials before deploying anywhere public — don't rely on the fallback.
+
+### Configure the Edge Function secret
+
+The `chat-with-docs` function reads `GEMINI_API_KEY` from its own environment (set as a Supabase Edge Function secret, not in `.env.local`):
+
+```bash
+supabase secrets set GEMINI_API_KEY=your-gemini-api-key
+```
+
+### Deploy the Edge Function
+
+```bash
+supabase functions deploy chat-with-docs
+```
+
+### Run locally
+
+```bash
+npm run dev
 ```
 
 The app will be available at:
 
 ```text
-http://localhost:8501
+http://localhost:3000
 ```
 
-### 🌩️ Useful Streamlit Commands
+### Other scripts
 
 ```bash
-# Run on a specific port
-streamlit run app.py --server.port 8502
-
-# Clear Streamlit cache
-streamlit cache clear
-
-# Run headless (for servers)
-streamlit run app.py --server.headless true
+npm run build   # Production build
+npm run start   # Serve the production build
+npm run lint    # Next.js ESLint
 ```
 
 ---
 
-## 🧠 How It Works
+## 🔑 Environment Variables
 
-### 🔍 How Retrieval Works
-
-> Retrieval converts a natural-language question into a search over the vector space, returning the **most semantically similar** chunks — not just keyword matches.
-
-1. The user's query is embedded using the same model used for document chunks.
-2. ChromaDB performs a similarity search (cosine/L2) against stored vectors.
-3. The top-k most relevant chunks (with metadata) are returned to the pipeline.
-4. Retrieved chunks are ranked and passed to the LLM as grounding context.
-
-### ✂️ How Chunking Works
-
-> Long documents are split into smaller, overlapping segments so each chunk preserves enough local context to be meaningfully embedded and retrieved.
-
-| Parameter | Typical Value | Purpose |
+| Variable | Where it's used | Required |
 |---|---|---|
-| Chunk size | 800–1000 tokens | Balances context vs. specificity |
-| Chunk overlap | 100–150 tokens | Prevents losing context at boundaries |
-| Splitter | Recursive character/token splitter | Respects paragraph/sentence boundaries |
-
-### 🧬 How Embeddings Work
-
-> Embeddings map text into a high-dimensional vector space where **semantically similar text lands close together** — enabling meaning-based search rather than exact-keyword search.
-
-- **BAAI BGE-Large** — open-source, high-performance embedding model, runs locally/offline.
-- **Gemini Embeddings** — cloud-based, low-latency, tightly integrated with Gemini LLMs.
-
-### 🗄️ Vector Database Explanation
-
-> **ChromaDB** stores each chunk's embedding alongside metadata (source file, page number, chunk index), enabling fast approximate nearest-neighbor search at query time and persistent storage across sessions.
-
-```python
-# Simplified ChromaDB usage
-collection.add(
-    documents=[chunk_text],
-    embeddings=[embedding_vector],
-    metadatas=[{"source": "chandrayaan3_report.pdf", "page": 12}],
-    ids=[chunk_id]
-)
-
-results = collection.query(
-    query_embeddings=[query_vector],
-    n_results=5
-)
-```
-
-### 🔄 RAG Pipeline Explanation
-
-> RAG combines **retrieval** (finding relevant facts) with **generation** (an LLM composing an answer), ensuring responses are grounded in real document content rather than the model's parametric memory alone.
-
-```text
-Question → Embed → Retrieve Top-K Chunks → Construct Prompt
-        → LLM Generates Answer → Extract Citations → Return to User
-```
-
-This significantly reduces hallucination and makes every answer **traceable back to a source document and page**.
+| `NEXT_PUBLIC_SUPABASE_URL` | `lib/supabase.ts` (frontend) | Yes (has an insecure fallback — override it) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `lib/supabase.ts` (frontend) | Yes (has an insecure fallback — override it) |
+| `GEMINI_API_KEY` | `supabase/functions/chat-with-docs/index.ts` (Edge Function) | Yes — set via `supabase secrets set`, not in `.env.local` |
 
 ---
 
-## 📏 Evaluation Methodology
+## ☁️ Deployment
 
-The pipeline is evaluated using **[RAGAS](https://github.com/explodinggradients/ragas)**, an open-source framework purpose-built for RAG evaluation.
+This repo is pre-configured for **Netlify**:
 
-| Metric | What It Measures |
-|---|---|
-| **Faithfulness** | Does the answer stay true to the retrieved context (no hallucination)? |
-| **Answer Relevancy** | Is the answer actually relevant to the question asked? |
-| **Context Precision** | Are the retrieved chunks relevant to the query? |
-| **Context Recall** | Did retrieval surface all the necessary information? |
+```toml
+[build]
+command = "npx next build"
+publish = ".next"
 
-> 💡 **Callout:** A held-out evaluation set of question–answer pairs (derived from the NASA/ISRO corpus) is used to benchmark the pipeline before and after tuning chunk size, embedding model, and retrieval `k`.
-
----
-
-## 💬 Sample Questions
-
-Try asking SpaceDocs AI things like:
-
-```text
-🚀 "What is Chandrayaan-3?"
-🛰️ "Explain PSLV architecture"
-🌕 "Compare Artemis and Chandrayaan"
-📡 "What are the applications of CubeSats?"
-🔬 "Summarize the satellite engineering manual I uploaded"
-❓ "What does this document say about thermal protection systems?"
+[[plugins]]
+package = "@netlify/plugin-nextjs"
 ```
 
----
-
-## 🧪 Mini Extension — Document Comparison Module
-
-> A standout feature: SpaceDocs AI can **compare two uploaded documents side-by-side** (e.g., *Chandrayaan-3* vs. *Artemis* mission reports) and generate a structured comparison covering objectives, technology, timeline, and outcomes.
-
-```text
-Input:  Document A (Chandrayaan-3 Report) + Document B (Artemis Mission Report)
-Output: ┌─────────────────────┬──────────────────┬──────────────────┐
-        │ Aspect              │ Chandrayaan-3     │ Artemis           │
-        ├─────────────────────┼──────────────────┼──────────────────┤
-        │ Launch Vehicle      │ LVM3              │ SLS                │
-        │ Target               │ Lunar South Pole  │ Lunar South Pole   │
-        │ Crewed               │ No                │ Yes (later phases) │
-        └─────────────────────┴──────────────────┴──────────────────┘
-```
+Steps:
+1. Push the repo to GitHub.
+2. Connect it in Netlify, set the two `NEXT_PUBLIC_*` env vars in the Netlify dashboard.
+3. Deploy the Supabase Edge Function separately (`supabase functions deploy chat-with-docs`) and set its `GEMINI_API_KEY` secret in the Supabase dashboard — Netlify does not manage this part.
 
 ---
 
 ## ⚠️ Known Limitations
 
-- 📄 Parsing accuracy depends on PDF quality (scanned/image-only PDFs need OCR, not yet integrated).
-- 🌐 Currently optimized for English-language documents only.
-- 🧮 Large corpora (100+ PDFs) may require migrating from local ChromaDB to a managed vector store.
-- 🐢 Embedding generation for very large PDFs can be slow on CPU-only environments.
-- 🤖 LLM-based answers, while grounded, can still occasionally over-generalize on ambiguous queries.
+- 🚫 No text-extraction pipeline is wired up yet — `extracted_text` must currently be populated some other way for chat context to work.
+- 🚫 No chunking, embeddings, or vector search — the whole document text goes straight into the Gemini prompt, so very long documents can exceed context limits.
+- 🚫 No source citations or confidence scores are returned by the chat function, despite the landing page copy describing them.
+- 🚫 Summaries, Translations, Collections, History, Favorites, and Analytics are visual placeholders with no backing logic.
+- 🚫 Settings page fields are local React state only — nothing is persisted to Supabase.
+- 🔓 `lib/supabase.ts` ships with a hardcoded fallback project URL/anon key that should be removed before any public deployment.
+- 🗃️ No SQL migration files are included in the repo — the `documents` table/bucket must be created manually to match the shape the code expects.
 
 ---
 
-## 🔭 Future Improvements
+## 🔭 Roadmap
 
-- [ ] OCR support for scanned mission documents
-- [ ] Multi-lingual support (Hindi, regional ISRO publications)
-- [ ] Hybrid search (keyword + semantic) for improved recall
-- [ ] Reranking layer (e.g., Cohere Rerank / cross-encoder)
-- [ ] User authentication & per-user document libraries
-- [ ] Caching layer for repeated queries
-- [ ] Voice-based query interface
-
-### 🛤️ Third-Year Extension Roadmap
-
-| Phase | Milestone |
-|---|---|
-| **Phase 1** | Migrate to a scalable managed vector DB (Pinecone / Qdrant Cloud) |
-| **Phase 2** | Fine-tune a domain-specific embedding model on aerospace corpora |
-| **Phase 3** | Add agentic capabilities — multi-step research agent over the document set |
-| **Phase 4** | Build a public API layer for third-party integration |
-| **Phase 5** | Expand corpus with ESA, JAXA, and academic aerospace journals |
-| **Phase 6** | Add analytics dashboard tracking query trends and document coverage gaps |
-
----
-
-## 📌 Resume Bullets
-
-> Ready-to-use, recruiter-friendly bullet points for your resume:
-
-- Built **SpaceDocs AI**, a full-stack Retrieval-Augmented Generation (RAG) system enabling natural-language Q&A over 30–40 NASA/ISRO space research documents, using LangChain, ChromaDB, and Gemini/GPT-4o-mini.
-- Designed an end-to-end RAG pipeline (PDF parsing → chunking → embedding → vector retrieval → grounded LLM generation) with source-citation tracing and confidence scoring to minimize hallucination.
-- Implemented out-of-domain guardrails and "I don't know" handling, improving answer reliability on a domain-specific evaluation set.
-- Engineered value-added features including AI-generated document summaries, quiz generation, and a multi-document comparison module.
-- Evaluated retrieval and generation quality using **RAGAS** metrics (faithfulness, context precision/recall), iterating on chunking strategy and embedding model selection.
-- Deployed a production-ready Streamlit application to Streamlit Cloud with environment-based configuration and version-controlled (Git/GitHub) development workflow.
-
----
-
-## 🙏 Acknowledgements
-
-- **NASA** & **ISRO** for publicly available technical reports and mission documentation.
-- **LangChain**, **ChromaDB**, and **RAGAS** open-source communities.
-- **Google Gemini** and **OpenAI** for LLM and embedding APIs.
-- Mentors and reviewers from the internship program for guidance throughout the **I2 – Document Q&A (RAG)** track.
+- [ ] Add a real text-extraction step on upload (PyMuPDF/pdf-parse/mammoth-style parsing) that populates `extracted_text`
+- [ ] Introduce chunking + embeddings + a vector store (pgvector, ChromaDB, or a managed store) for true RAG instead of whole-document prompting
+- [ ] Return source citations and a confidence score alongside chat answers
+- [ ] Build out Summaries (short/medium/detailed + key insights) as a real feature
+- [ ] Build out Translations (16+ languages, layout-preserving)
+- [ ] Build out multi-document Compare/QA
+- [ ] Add OCR for scanned PDFs
+- [ ] Persist Settings (profile, notification preferences) to Supabase
+- [ ] Wire up Analytics with real usage counts
+- [ ] Add SQL migration files to version-control the `documents` schema and RLS policies
+- [ ] Remove hardcoded Supabase fallback credentials from `lib/supabase.ts`
 
 ---
 
@@ -465,7 +347,5 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 <div align="center">
 
 **⭐ If you found this project useful, consider starring the repository!**
-
-Made with 🚀 and ☕ during a 5-week Applied ML internship.
 
 </div>
