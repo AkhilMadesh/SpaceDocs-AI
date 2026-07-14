@@ -3,12 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
-import {
-  FileText, MessageSquare, BookOpen, Languages, Cloud,
-  MoreVertical, Sparkles, Plus, Send, Paperclip, Globe,
-  TrendingUp, ArrowRight, Bot, Copy, Share2,
-  ThumbsUp, ThumbsDown, Zap, FileSearch, GitCompare, List, HelpCircle,
-} from 'lucide-react';
+import { FileText, MessageSquare, BookOpen, Languages, Cloud, MoveVertical as MoreVertical, Sparkles, Plus, Send, Paperclip, Globe, TrendingUp, ArrowRight, Bot, Copy, Share2, ThumbsUp, ThumbsDown, Zap, FileSearch, GitCompare, List, CircleHelp as HelpCircle } from 'lucide-react';
 
 const stats = [
   { label: 'Documents', value: '0', icon: FileText, color: 'text-blue-400', bg: 'bg-blue-500/10' },

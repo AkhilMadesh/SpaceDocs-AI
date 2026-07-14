@@ -5,12 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { SaturnLogo } from '@/components/logo';
 import { useAuth } from '@/lib/auth-context';
-import {
-  LayoutDashboard, FileText, MessageSquare, Languages,
-  History, Star, Settings, Search, Bell, LogOut,
-  Menu, X, ChevronDown, BookOpen, FolderOpen, BarChart3,
-  Loader2,
-} from 'lucide-react';
+import { LayoutDashboard, FileText, MessageSquare, Languages, History, Star, Settings, Search, Bell, LogOut, Menu, X, ChevronDown, BookOpen, FolderOpen, BarChart3, Loader as Loader2 } from 'lucide-react';
 
 const navItems = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },

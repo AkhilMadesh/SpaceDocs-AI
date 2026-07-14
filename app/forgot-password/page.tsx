@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { SaturnLogo } from '@/components/logo';
 import { supabase } from '@/lib/supabase';
-import { Mail, ArrowRight, ArrowLeft, AlertCircle, Loader2, CheckCircle } from 'lucide-react';
+import { Mail, ArrowRight, ArrowLeft, CircleAlert as AlertCircle, Loader as Loader2, CircleCheck as CheckCircle } from 'lucide-react';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');

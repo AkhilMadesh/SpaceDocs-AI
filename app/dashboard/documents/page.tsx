@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { FileText, Upload, MoreVertical, Search, Filter, File, FileImage } from 'lucide-react';
+import { FileText, Upload, MoveVertical as MoreVertical, Search, Filter, File, FileImage } from 'lucide-react';
 
 export default function DocumentsPage() {
   const [dragActive, setDragActive] = useState(false);
