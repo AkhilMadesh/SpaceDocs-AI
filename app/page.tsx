@@ -86,67 +86,12 @@ export default function Home() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in">
             <Link href="/signup" className="group flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-all hover:scale-[1.02]">
-              Get Started
+              Get Started Free
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </Link>
-            <button className="flex items-center gap-2 px-6 py-3 rounded-xl border border-border bg-secondary/50 font-medium hover:bg-secondary transition-all">
-              <Bot className="w-4 h-4" />
-              Watch Demo
-            </button>
-          </div>
-        </div>
-
-        <div className="max-w-5xl mx-auto mt-16 relative z-10">
-          <div className="glass-card rounded-2xl overflow-hidden shadow-2xl">
-            <div className="flex items-center gap-2 px-4 py-3 border-b border-border/40 bg-secondary/30">
-              <div className="flex gap-1.5">
-                <div className="w-3 h-3 rounded-full bg-red-500/60" />
-                <div className="w-3 h-3 rounded-full bg-yellow-500/60" />
-                <div className="w-3 h-3 rounded-full bg-green-500/60" />
-              </div>
-              <div className="flex-1 text-center text-xs text-muted-foreground">spacedocs.ai/dashboard</div>
-            </div>
-            <div className="flex h-[400px]">
-              <div className="w-48 border-r border-border/40 p-4 space-y-1 hidden sm:block">
-                {['Dashboard', 'My Documents', 'AI Chat', 'Summaries', 'Translations'].map((item, i) => (
-                  <div key={item} className={`px-3 py-2 rounded-lg text-xs ${i === 2 ? 'sidebar-item-active' : 'sidebar-item text-muted-foreground'}`}>
-                    {item}
-                  </div>
-                ))}
-              </div>
-              <div className="flex-1 p-6 space-y-4 overflow-hidden">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center">
-                    <MessageSquare className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-medium">Research Paper Q4.pdf</div>
-                    <div className="text-xs text-muted-foreground">12 pages · 2.4 MB</div>
-                  </div>
-                </div>
-                <div className="space-y-3">
-                  <div className="chat-user px-4 py-3 max-w-[80%] ml-auto">
-                    <p className="text-xs text-white">What are the key findings in this paper?</p>
-                  </div>
-                  <div className="chat-ai px-4 py-3 max-w-[85%]">
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      The paper identifies three key findings: (1) a 34% improvement in retrieval accuracy using hybrid search, (2) reduced hallucination rates with citation grounding, and (3) significant performance gains from chunk overlap optimization.
-                    </p>
-                    <div className="flex items-center gap-2 mt-2 pt-2 border-t border-border/40">
-                      <div className="text-[10px] text-primary flex items-center gap-1">
-                        <FileText className="w-3 h-3" /> Source: Page 4, Paragraph 2
-                      </div>
-                      <div className="text-[10px] text-green-400">94% confidence</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1 px-4">
-                    <div className="w-1.5 h-1.5 rounded-full bg-primary typing-dot" />
-                    <div className="w-1.5 h-1.5 rounded-full bg-primary typing-dot" />
-                    <div className="w-1.5 h-1.5 rounded-full bg-primary typing-dot" />
-                  </div>
-                </div>
-              </div>
-            </div>
+            <Link href="/login" className="flex items-center gap-2 px-6 py-3 rounded-xl border border-border bg-secondary/50 font-medium hover:bg-secondary transition-all">
+              Sign In
+            </Link>
           </div>
         </div>
       </section>
