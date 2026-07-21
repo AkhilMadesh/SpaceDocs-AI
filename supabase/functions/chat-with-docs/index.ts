@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
       : `You are a helpful AI assistant for SpaceDocs AI, a document analysis platform. Answer the user's question helpfully.\n\nQuestion: ${question}`;
 
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
