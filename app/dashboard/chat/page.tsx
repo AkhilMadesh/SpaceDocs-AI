@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/lib/auth-context';
-import { supabase } from '@/lib/supabase';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase';
 import {
   Send, Bot, Copy, ThumbsUp, ThumbsDown, Loader2,
   FileText, AlertCircle, Paperclip,
@@ -61,14 +61,11 @@ export default function ChatPage() {
       const doc = docs.find((d) => d.id === selectedDoc);
       const documentText = doc?.extracted_text || null;
 
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-      const response = await fetch(`${supabaseUrl}/functions/v1/chat-with-docs`, {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/chat-with-docs`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${supabaseKey}`,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         },
         body: JSON.stringify({ question, documentText }),
       });
