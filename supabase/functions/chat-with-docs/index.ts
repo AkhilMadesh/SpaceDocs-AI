@@ -21,32 +21,41 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const apiKey = Deno.env.get("GEMINI_API_KEY");
+    const apiKey = Deno.env.get("Groq_API_Key");
 
     if (!apiKey) {
       return new Response(
         JSON.stringify({
-          error: "Gemini API key is not configured. Please add GEMINI_API_KEY as an edge function secret in your Supabase project settings.",
+          error: "Groq API key is not configured. Please add Groq_API_Key as an edge function secret in your Supabase project settings.",
         }),
         { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const context = documentText
-      ? `You are an AI assistant helping a user understand their document. Use the following document content to answer the question. If the answer is not in the document, say so.\n\nDocument content:\n${documentText}\n\nQuestion: ${question}`
-      : `You are a helpful AI assistant for SpaceDocs AI, a document analysis platform. Answer the user's question helpfully.\n\nQuestion: ${question}`;
+    const systemMessage = documentText
+      ? "You are an AI assistant helping a user understand their document. Use the following document content to answer the question. If the answer is not in the document, say so."
+      : "You are a helpful AI assistant for SpaceDocs AI, a document analysis platform. Answer the user's question helpfully.";
+
+    const userMessage = documentText
+      ? `Document content:\n${documentText}\n\nQuestion: ${question}`
+      : question;
 
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+      "https://api.groq.com/openai/v1/chat/completions",
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: context }] }],
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 1024,
-          },
+          model: "llama-3.3-70b-versatile",
+          messages: [
+            { role: "system", content: systemMessage },
+            { role: "user", content: userMessage },
+          ],
+          temperature: 0.7,
+          max_tokens: 1024,
         }),
       }
     );
@@ -54,14 +63,14 @@ Deno.serve(async (req: Request) => {
     if (!response.ok) {
       const errText = await response.text();
       return new Response(
-        JSON.stringify({ error: `Gemini API error: ${response.status} ${errText}` }),
+        JSON.stringify({ error: `Groq API error: ${response.status} ${errText}` }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     const data = await response.json();
     const answer =
-      data?.candidates?.[0]?.content?.parts?.[0]?.text ||
+      data?.choices?.[0]?.message?.content ||
       "I could not generate a response. Please try again.";
 
     return new Response(
