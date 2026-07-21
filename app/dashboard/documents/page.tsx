@@ -7,6 +7,7 @@ import {
   FileText, Upload, Search, Loader2,
   File, FileImage, Trash2, Download,
 } from 'lucide-react';
+import { extractTextFromFile } from '@/lib/extract-text';
 
 interface Doc {
   id: string;
@@ -92,12 +93,20 @@ export default function DocumentsPage() {
         continue;
       }
 
+      let extractedText: string | null = null;
+      try {
+        extractedText = await extractTextFromFile(file);
+      } catch {
+        // extraction failed; store without text
+      }
+
       const { error: dbError } = await supabase.from('documents').insert({
         name: file.name,
         storage_path: filePath,
         file_type: ext,
         file_size: file.size,
         status: 'uploaded',
+        extracted_text: extractedText,
       });
 
       if (dbError) {
