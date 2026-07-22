@@ -98,10 +98,10 @@ export default function Home() {
 
       <section className="py-12 px-6 border-y border-border/30">
         <div className="max-w-5xl mx-auto">
-          <p className="text-center text-xs text-muted-foreground uppercase tracking-widest mb-6">Trusted by teams at</p>
+          <p className="text-center text-xs text-muted-foreground uppercase tracking-widest mb-6">Powered by cutting-edge AI</p>
           <div className="flex flex-wrap items-center justify-center gap-8 text-muted-foreground/60">
-            {['Stanford', 'MIT', 'Google', 'Microsoft', 'Amazon', 'Stripe'].map((logo) => (
-              <span key={logo} className="text-lg font-semibold tracking-tight">{logo}</span>
+            {['RAG Pipeline', 'pgvector', 'Groq Llama 3.3', 'Semantic Search', 'HuggingFace', 'Supabase'].map((logo) => (
+              <span key={logo} className="text-sm font-semibold tracking-tight">{logo}</span>
             ))}
           </div>
         </div>

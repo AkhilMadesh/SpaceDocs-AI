@@ -12,7 +12,7 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { question, documentText } = await req.json();
+    const { question, context, documentId } = await req.json();
 
     if (!question) {
       return new Response(
@@ -22,43 +22,39 @@ Deno.serve(async (req: Request) => {
     }
 
     const apiKey = Deno.env.get("Groq_API_Key");
-
     if (!apiKey) {
       return new Response(
-        JSON.stringify({
-          error: "Groq API key is not configured. Please add Groq_API_Key as an edge function secret in your Supabase project settings.",
-        }),
+        JSON.stringify({ error: "Groq API key is not configured." }),
         { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const systemMessage = documentText
-      ? "You are an AI assistant helping a user understand their document. Use the following document content to answer the question. If the answer is not in the document, say so."
-      : "You are a helpful AI assistant for SpaceDocs AI, a document analysis platform. Answer the user's question helpfully.";
+    const hasContext = context && context.trim().length > 0;
 
-    const userMessage = documentText
-      ? `Document content:\n${documentText}\n\nQuestion: ${question}`
+    const systemMessage = hasContext
+      ? `You are an AI assistant for SpaceDocs AI, a document analysis platform using RAG (Retrieval-Augmented Generation). Answer the user's question using ONLY the retrieved context below. If the answer is not found in the context, say "I couldn't find this information in the uploaded documents." Do NOT make assumptions or use external knowledge. Always cite source page numbers when referencing information.`
+      : `You are a helpful AI assistant for SpaceDocs AI, a document analysis platform. No documents have been indexed yet, so answer the user's question helpfully and suggest they upload and index documents for document-specific queries.`;
+
+    const userMessage = hasContext
+      ? `Retrieved Context:\n${context}\n\n---\n\nQuestion: ${question}\n\nAnswer the question using only the context above. Include page references like (Page X) when citing information.`
       : question;
 
-    const response = await fetch(
-      "https://api.groq.com/openai/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
-          messages: [
-            { role: "system", content: systemMessage },
-            { role: "user", content: userMessage },
-          ],
-          temperature: 0.7,
-          max_tokens: 1024,
-        }),
-      }
-    );
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: "llama-3.3-70b-versatile",
+        messages: [
+          { role: "system", content: systemMessage },
+          { role: "user", content: userMessage },
+        ],
+        temperature: 0.3,
+        max_tokens: 1024,
+      }),
+    });
 
     if (!response.ok) {
       const errText = await response.text();
@@ -69,9 +65,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const data = await response.json();
-    const answer =
-      data?.choices?.[0]?.message?.content ||
-      "I could not generate a response. Please try again.";
+    const answer = data?.choices?.[0]?.message?.content || "I could not generate a response. Please try again.";
 
     return new Response(
       JSON.stringify({ answer }),

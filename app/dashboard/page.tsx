@@ -1,34 +1,94 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { FileText, MessageSquare, BookOpen, Languages, Cloud, MoveVertical as MoreVertical, Sparkles, Plus, Send, Paperclip, Globe, TrendingUp, ArrowRight, Bot, Copy, Share2, ThumbsUp, ThumbsDown, Zap, FileSearch, GitCompare, List, CircleHelp as HelpCircle } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { FileText, MessageSquare, BookOpen, Languages, Cloud, MoveVertical as MoreVertical, Sparkles, Plus, Send, Paperclip, Globe, TrendingUp, ArrowRight, Bot, Copy, Share2, ThumbsUp, ThumbsDown, Zap, FileSearch, GitCompare, List, CircleHelp as HelpCircle, Loader as Loader2 } from 'lucide-react';
 
-const stats = [
-  { label: 'Documents', value: '0', icon: FileText, color: 'text-blue-400', bg: 'bg-blue-500/10' },
-  { label: 'AI Chats', value: '0', icon: MessageSquare, color: 'text-green-400', bg: 'bg-green-500/10' },
-  { label: 'Summaries', value: '0', icon: BookOpen, color: 'text-orange-400', bg: 'bg-orange-500/10' },
-  { label: 'Translations', value: '0', icon: Languages, color: 'text-purple-400', bg: 'bg-purple-500/10' },
-];
-
-const aiTools = [
-  { icon: FileSearch, label: 'Deep Search', desc: 'Search within documents', href: '/dashboard/documents' },
-  { icon: GitCompare, label: 'Compare Docs', desc: 'Find differences', href: '/dashboard/documents' },
-  { icon: List, label: 'Flashcards', desc: 'Generate study cards', href: '/dashboard/summaries' },
-  { icon: HelpCircle, label: 'Quiz Generator', desc: 'Create quizzes', href: '/dashboard/summaries' },
-  { icon: Globe, label: 'Translate', desc: '16+ languages', href: '/dashboard/translations' },
-  { icon: Zap, label: 'Meeting Notes', desc: 'Extract action items', href: '/dashboard/summaries' },
-];
-
-const recentDocs = [
-  { name: 'Welcome to SpaceDocs AI.pdf', date: 'Just now', size: '1 page', type: 'PDF' },
-];
+interface RecentDoc {
+  id: string;
+  name: string;
+  file_type: string;
+  file_size: number;
+  created_at: string;
+}
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const router = useRouter();
   const [chatInput, setChatInput] = useState('');
+  const [docCount, setDocCount] = useState(0);
+  const [chatCount, setChatCount] = useState(0);
+  const [totalSize, setTotalSize] = useState(0);
+  const [recentDocs, setRecentDocs] = useState<RecentDoc[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
+
+  const fetchStats = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+
+    const { data: docs } = await supabase
+      .from('documents')
+      .select('id, name, file_type, file_size, created_at')
+      .order('created_at', { ascending: false });
+
+    setDocCount(docs?.length || 0);
+    setRecentDocs((docs || []).slice(0, 5));
+    setTotalSize((docs || []).reduce((sum, d) => sum + (d.file_size || 0), 0));
+
+    const { count } = await supabase
+      .from('chat_history')
+      .select('*', { count: 'exact', head: true });
+
+    setChatCount(count || 0);
+    setLoading(false);
+  }, [user]);
+
+  useEffect(() => {
+    fetchStats();
+  }, [fetchStats]);
+
+  const handleQuickAsk = () => {
+    if (chatInput.trim()) {
+      router.push(`/dashboard/chat?q=${encodeURIComponent(chatInput)}`);
+    }
+  };
+
+  const formatSize = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const formatDate = (date: string) => {
+    const d = new Date(date);
+    const now = new Date();
+    const diff = (now.getTime() - d.getTime()) / 1000;
+    if (diff < 60) return 'Just now';
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  };
+
+  const stats = [
+    { label: 'Documents', value: String(docCount), icon: FileText, color: 'text-blue-400', bg: 'bg-blue-500/10' },
+    { label: 'AI Chats', value: String(chatCount), icon: MessageSquare, color: 'text-green-400', bg: 'bg-green-500/10' },
+    { label: 'Summaries', value: '0', icon: BookOpen, color: 'text-orange-400', bg: 'bg-orange-500/10' },
+    { label: 'Translations', value: '0', icon: Languages, color: 'text-teal-400', bg: 'bg-teal-500/10' },
+  ];
+
+  const aiTools = [
+    { icon: FileSearch, label: 'Deep Search', desc: 'Search within documents', href: '/dashboard/documents' },
+    { icon: GitCompare, label: 'Compare Docs', desc: 'Find differences', href: '/dashboard/documents' },
+    { icon: List, label: 'Flashcards', desc: 'Generate study cards', href: '/dashboard/summaries' },
+    { icon: HelpCircle, label: 'Quiz Generator', desc: 'Create quizzes', href: '/dashboard/summaries' },
+    { icon: Globe, label: 'Translate', desc: '16+ languages', href: '/dashboard/translations' },
+    { icon: Zap, label: 'Meeting Notes', desc: 'Extract action items', href: '/dashboard/summaries' },
+  ];
 
   return (
     <div className="p-6 max-w-7xl mx-auto">
@@ -46,7 +106,7 @@ export default function DashboardPage() {
               </div>
               <MoreVertical className="w-4 h-4 text-muted-foreground/50" />
             </div>
-            <div className="text-2xl font-bold">{stat.value}</div>
+            <div className="text-2xl font-bold">{loading ? <Loader2 className="w-5 h-5 animate-spin" /> : stat.value}</div>
             <div className="text-xs text-muted-foreground">{stat.label}</div>
           </div>
         ))}
@@ -64,11 +124,12 @@ export default function DashboardPage() {
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), handleQuickAsk())}
                 placeholder="Ask a question about your documents..."
                 className="w-full pl-10 pr-20 py-3 rounded-xl bg-secondary/50 border border-border text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary transition-colors"
               />
               <Paperclip className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <button className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors">
+              <button onClick={handleQuickAsk} className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors">
                 <Send className="w-3 h-3" />
                 Ask
               </button>
@@ -111,14 +172,14 @@ export default function DashboardPage() {
                   No documents yet. Upload one to get started!
                 </div>
               ) : (
-                recentDocs.map((doc, i) => (
-                  <div key={i} className="flex items-center gap-3 p-4 border-b border-border/40 last:border-0 hover:bg-secondary/30 transition-colors">
+                recentDocs.map((doc) => (
+                  <div key={doc.id} className="flex items-center gap-3 p-4 border-b border-border/40 last:border-0 hover:bg-secondary/30 transition-colors">
                     <div className="w-9 h-9 rounded-lg bg-red-500/10 flex items-center justify-center flex-shrink-0">
                       <FileText className="w-4 h-4 text-red-400" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium truncate">{doc.name}</div>
-                      <div className="text-xs text-muted-foreground">{doc.date} · {doc.size} · {doc.type}</div>
+                      <div className="text-xs text-muted-foreground">{formatDate(doc.created_at)} · {formatSize(doc.file_size)} · {doc.file_type.toUpperCase()}</div>
                     </div>
                     <button className="text-muted-foreground hover:text-foreground">
                       <MoreVertical className="w-4 h-4" />
@@ -138,11 +199,11 @@ export default function DashboardPage() {
             </div>
             <div className="mb-3">
               <div className="flex items-center justify-between text-xs mb-2">
-                <span className="text-muted-foreground">0 MB used</span>
+                <span className="text-muted-foreground">{formatSize(totalSize)} used</span>
                 <span className="text-muted-foreground">100 MB total</span>
               </div>
               <div className="h-2 rounded-full bg-secondary overflow-hidden">
-                <div className="h-full bg-primary rounded-full" style={{ width: '0%' }} />
+                <div className="h-full bg-primary rounded-full" style={{ width: `${Math.min(100, (totalSize / (100 * 1024 * 1024)) * 100)}%` }} />
               </div>
             </div>
             <Link href="/dashboard/documents" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 transition-colors">

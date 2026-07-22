@@ -7,7 +7,8 @@ import {
   FileText, Upload, Search, Loader2,
   File, FileImage, Trash2, Download,
 } from 'lucide-react';
-import { extractTextFromFile } from '@/lib/extract-text';
+import { extractTextFromFile, splitTextIntoChunks, generateEmbedding } from '@/lib/extract-text';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase';
 
 interface Doc {
   id: string;
@@ -100,17 +101,48 @@ export default function DocumentsPage() {
         // extraction failed; store without text
       }
 
-      const { error: dbError } = await supabase.from('documents').insert({
+      const { data: insertData, error: dbError } = await supabase.from('documents').insert({
         name: file.name,
         storage_path: filePath,
         file_type: ext,
         file_size: file.size,
         status: 'uploaded',
         extracted_text: extractedText,
-      });
+      }).select('id');
 
       if (dbError) {
         setError(dbError.message);
+        continue;
+      }
+
+      // RAG indexing: chunk + embed client-side, insert directly into document_chunks
+      if (extractedText && insertData && insertData[0]) {
+        try {
+          const docId = insertData[0].id;
+          const chunks = splitTextIntoChunks(extractedText);
+          const charsPerPage = 3000;
+          const rows = [];
+
+          for (let i = 0; i < chunks.length; i++) {
+            const embedding = await generateEmbedding(chunks[i]);
+            rows.push({
+              document_id: docId,
+              chunk_index: i,
+              content: chunks[i],
+              embedding,
+              page_number: Math.floor((i * 800) / charsPerPage) + 1,
+            });
+          }
+
+          // Delete existing chunks then insert in batches
+          await supabase.from('document_chunks').delete().eq('document_id', docId);
+          const batchSize = 20;
+          for (let i = 0; i < rows.length; i += batchSize) {
+            await supabase.from('document_chunks').insert(rows.slice(i, i + batchSize));
+          }
+        } catch {
+          // indexing is best-effort
+        }
       }
     }
 

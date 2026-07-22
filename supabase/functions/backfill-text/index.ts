@@ -1,12 +1,84 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { extractText, getDocumentProxy } from "npm:unpdf@0.1.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
 };
+
+async function extractPdfText(bytes: Uint8Array): Promise<string> {
+  // Use Deno's built-in DecompressionStream to decompress FlateDecode streams
+  const raw = new TextDecoder("latin1").decode(bytes);
+  let text = "";
+
+  const streamRegex = /stream\r?\n([\s\S]*?)endstream/g;
+  let streamMatch: RegExpExecArray | null;
+
+  while ((streamMatch = streamRegex.exec(raw)) !== null) {
+    const streamData = streamMatch[1];
+    const dictStart = raw.lastIndexOf("<<", streamMatch.index);
+    const dictEnd = raw.indexOf(">>", dictStart);
+    const dict = raw.slice(dictStart, dictEnd + 2);
+
+    if (dict.includes("FlateDecode")) {
+      const streamBytes = new Uint8Array(streamData.length);
+      for (let i = 0; i < streamData.length; i++) {
+        streamBytes[i] = streamData.charCodeAt(i) & 0xff;
+      }
+      try {
+        // Strip zlib header (2 bytes) and adler32 trailer (4 bytes) for raw deflate
+        const rawDeflate = streamBytes.slice(2, streamBytes.length - 4);
+        const ds = new DecompressionStream("deflate");
+        const stream = new Blob([rawDeflate]).stream().pipeThrough(ds);
+        const decompressed = await new Response(stream).arrayBuffer();
+        const decoded = new TextDecoder("latin1").decode(decompressed);
+
+        // Extract text from Tj/TJ operators
+        const textRegex = /\(((?:[^()\\]|\\.)*)\)\s*Tj|\[((?:[^\]\\]|\\.)*)\]\s*TJ/g;
+        let tMatch: RegExpExecArray | null;
+        while ((tMatch = textRegex.exec(decoded)) !== null) {
+          const str = tMatch[1] ?? tMatch[2] ?? "";
+          if (str) {
+            text += decodePdfString(str) + " ";
+          }
+        }
+      } catch {
+        // decompression failed
+      }
+    } else {
+      // Uncompressed - extract text directly
+      const textRegex = /\(((?:[^()\\]|\\.)*)\)\s*Tj|\[((?:[^\]\\]|\\.)*)\]\s*TJ/g;
+      let tMatch: RegExpExecArray | null;
+      while ((tMatch = textRegex.exec(streamData)) !== null) {
+        const str = tMatch[1] ?? tMatch[2] ?? "";
+        if (str) {
+          text += decodePdfString(str) + " ";
+        }
+      }
+    }
+  }
+
+  return text.trim();
+}
+
+function decodePdfString(s: string): string {
+  if (s.startsWith("<") && s.endsWith(">")) {
+    const hex = s.slice(1, -1).replace(/\s/g, "");
+    let result = "";
+    for (let i = 0; i < hex.length; i += 2) {
+      result += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16));
+    }
+    return result;
+  }
+  return s
+    .replace(/\\n/g, "\n")
+    .replace(/\\r/g, "\r")
+    .replace(/\\t/g, "\t")
+    .replace(/\\\(/g, "(")
+    .replace(/\\\)/g, ")")
+    .replace(/\\\\/g, "\\");
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -53,8 +125,7 @@ Deno.serve(async (req: Request) => {
 
       if (doc.file_type === "pdf") {
         try {
-          const pdf = await getDocumentProxy(bytes);
-          extractedText = await extractText(pdf, { mergePages: true });
+          extractedText = await extractPdfText(bytes);
         } catch (err) {
           errors.push(`${doc.name}: extraction failed - ${err.message}`);
         }
