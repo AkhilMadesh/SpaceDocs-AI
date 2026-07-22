@@ -74,10 +74,6 @@ export default function Home() {
         <div className="absolute inset-0 star-bg opacity-30" />
         <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px]" />
         <div className="max-w-4xl mx-auto text-center relative z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-primary/30 bg-primary/10 mb-6 animate-fade-in">
-            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-            <span className="text-xs font-medium text-primary">Powered by Gemini AI & RAG</span>
-          </div>
           <h1 className="text-4xl sm:text-6xl font-bold tracking-tight mb-6 animate-fade-in display-font">
             Chat with Your <span className="gradient-text">Documents</span> using AI
           </h1>
