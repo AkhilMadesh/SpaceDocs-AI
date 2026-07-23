@@ -3,7 +3,8 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { MessageSquare, Send, Loader as Loader2, FileText, ChevronDown, CircleAlert as AlertCircle } from 'lucide-react';
+import { callAI } from '@/lib/api';
+import { MessageSquare, Send, Loader as Loader2, FileText, ChevronDown, CircleAlert as AlertCircle, Trash2 } from 'lucide-react';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -46,6 +47,27 @@ export default function ChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
+  // Load chat history when a document is selected
+  const loadHistory = useCallback(async () => {
+    if (!selectedDoc) { setMessages([]); return; }
+    const { data } = await supabase
+      .from('chat_history')
+      .select('question, answer, created_at')
+      .eq('document_id', selectedDoc.id)
+      .order('created_at', { ascending: true });
+
+    if (data && data.length > 0) {
+      setMessages(data.map((h) => [
+        { role: 'user' as const, content: h.question },
+        { role: 'assistant' as const, content: h.answer },
+      ]).flat());
+    } else {
+      setMessages([]);
+    }
+  }, [selectedDoc]);
+
+  useEffect(() => { loadHistory(); }, [loadHistory]);
+
   const handleSend = async () => {
     if (!input.trim() || loading) return;
     const userMessage = input.trim();
@@ -55,29 +77,12 @@ export default function ChatPage() {
     setError('');
 
     try {
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.VITE_SUPABASE_URL;
-      const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? process.env.VITE_SUPABASE_ANON_KEY;
-
-      const response = await fetch(`${supabaseUrl}/functions/v1/chat-with-docs`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${supabaseKey}`,
-        },
-        body: JSON.stringify({
-          message: userMessage,
-          documentId: selectedDoc?.id,
-          history: messages.map((m) => ({ role: m.role, content: m.content })),
-        }),
+      const data = await callAI({
+        action: 'chat',
+        message: userMessage,
+        documentId: selectedDoc?.id,
+        history: messages.map((m) => ({ role: m.role, content: m.content })),
       });
-
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        throw new Error(errData.error ?? `Request failed (${response.status})`);
-      }
-
-      const data = await response.json();
-      if (!data.answer) throw new Error('No answer received from AI');
 
       setMessages((prev) => [...prev, { role: 'assistant', content: data.answer }]);
     } catch (err) {
@@ -95,6 +100,11 @@ export default function ChatPage() {
     }
   };
 
+  const clearChat = () => {
+    setMessages([]);
+    setError('');
+  };
+
   return (
     <div className="flex flex-col h-screen">
       <div className="border-b border-border px-8 py-4 flex items-center justify-between">
@@ -102,43 +112,50 @@ export default function ChatPage() {
           <h1 className="text-lg font-bold display-font">Chat with Documents</h1>
           <p className="text-xs text-muted-foreground">Ask questions about your uploaded documents</p>
         </div>
-        <div className="relative">
-          <button
-            onClick={() => setDocDropdown(!docDropdown)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-sm hover:bg-secondary/50 transition-colors"
-          >
-            {selectedDoc ? (
-              <><FileText className="w-4 h-4 text-primary" /><span className="max-w-48 truncate">{selectedDoc.name}</span></>
-            ) : (
-              <><FileText className="w-4 h-4 text-muted-foreground" /><span>Select a document</span></>
-            )}
-            <ChevronDown className="w-4 h-4 text-muted-foreground" />
-          </button>
-          {docDropdown && (
-            <div className="absolute right-0 top-full mt-2 w-72 glass-card rounded-xl shadow-xl z-50 max-h-64 overflow-y-auto">
-              <button
-                onClick={() => { setSelectedDoc(null); setDocDropdown(false); }}
-                className="w-full text-left px-4 py-3 text-sm hover:bg-secondary/50 transition-colors rounded-t-xl"
-              >
-                No document (general chat)
-              </button>
-              {documents.length === 0 ? (
-                <div className="px-4 py-3 text-sm text-muted-foreground">No documents uploaded yet</div>
-              ) : (
-                documents.map((doc) => (
-                  <button
-                    key={doc.id}
-                    onClick={() => { setSelectedDoc(doc); setDocDropdown(false); }}
-                    className="w-full text-left px-4 py-3 text-sm hover:bg-secondary/50 transition-colors flex items-center gap-2"
-                  >
-                    <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                    <span className="truncate">{doc.name}</span>
-                    {doc.status !== 'processed' && <span className="text-xs text-yellow-400 ml-auto">{doc.status}</span>}
-                  </button>
-                ))
-              )}
-            </div>
+        <div className="flex items-center gap-2">
+          {messages.length > 0 && (
+            <button onClick={clearChat} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors">
+              <Trash2 className="w-4 h-4" />Clear
+            </button>
           )}
+          <div className="relative">
+            <button
+              onClick={() => setDocDropdown(!docDropdown)}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-sm hover:bg-secondary/50 transition-colors"
+            >
+              {selectedDoc ? (
+                <><FileText className="w-4 h-4 text-primary" /><span className="max-w-40 truncate">{selectedDoc.name}</span></>
+              ) : (
+                <><FileText className="w-4 h-4 text-muted-foreground" /><span>Select a document</span></>
+              )}
+              <ChevronDown className="w-4 h-4 text-muted-foreground" />
+            </button>
+            {docDropdown && (
+              <div className="absolute right-0 top-full mt-2 w-72 glass-card rounded-xl shadow-xl z-50 max-h-64 overflow-y-auto">
+                <button
+                  onClick={() => { setSelectedDoc(null); setDocDropdown(false); }}
+                  className="w-full text-left px-4 py-3 text-sm hover:bg-secondary/50 transition-colors rounded-t-xl"
+                >
+                  No document (general chat)
+                </button>
+                {documents.length === 0 ? (
+                  <div className="px-4 py-3 text-sm text-muted-foreground">No documents uploaded yet</div>
+                ) : (
+                  documents.map((doc) => (
+                    <button
+                      key={doc.id}
+                      onClick={() => { setSelectedDoc(doc); setDocDropdown(false); }}
+                      className="w-full text-left px-4 py-3 text-sm hover:bg-secondary/50 transition-colors flex items-center gap-2"
+                    >
+                      <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                      <span className="truncate">{doc.name}</span>
+                      {doc.status !== 'processed' && <span className="text-xs text-yellow-400 ml-auto">{doc.status}</span>}
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

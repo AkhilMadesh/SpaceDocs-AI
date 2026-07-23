@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
-import { FileText, Upload, Trash2, Loader as Loader2 } from 'lucide-react';
+import { FileText, Upload, Trash2, Loader as Loader2, Star, FolderOpen, ChevronDown } from 'lucide-react';
 
 interface Document {
   id: string;
@@ -11,10 +11,18 @@ interface Document {
   file_type: string;
   file_size: number;
   created_at: string;
+  favorite: boolean;
+  collection_id: string | null;
+}
+
+interface Collection {
+  id: string;
+  name: string;
 }
 
 export default function DocumentsPage() {
   const [documents, setDocuments] = useState<Document[]>([]);
+  const [collections, setCollections] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
@@ -22,8 +30,12 @@ export default function DocumentsPage() {
   const fetchDocuments = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    const { data } = await supabase.from('documents').select('id, name, status, file_type, file_size, created_at').eq('user_id', user.id).order('created_at', { ascending: false });
-    setDocuments(data ?? []);
+    const [docs, cols] = await Promise.all([
+      supabase.from('documents').select('id, name, status, file_type, file_size, created_at, favorite, collection_id').eq('user_id', user.id).order('created_at', { ascending: false }),
+      supabase.from('collections').select('id, name').eq('user_id', user.id).order('name', { ascending: true }),
+    ]);
+    setDocuments(docs.data ?? []);
+    setCollections(cols.data ?? []);
     setLoading(false);
   }, []);
 
@@ -45,9 +57,7 @@ export default function DocumentsPage() {
       if (storageError) { setError(storageError.message); setUploading(false); return; }
 
       let extractedText = '';
-      if (file.type === 'text/plain' || fileExt === 'txt') {
-        extractedText = await file.text();
-      } else if (fileExt === 'md') {
+      if (file.type === 'text/plain' || fileExt === 'txt' || fileExt === 'md') {
         extractedText = await file.text();
       }
 
@@ -71,6 +81,16 @@ export default function DocumentsPage() {
 
   const handleDelete = async (id: string) => {
     await supabase.from('documents').delete().eq('id', id);
+    await fetchDocuments();
+  };
+
+  const toggleFavorite = async (doc: Document) => {
+    await supabase.from('documents').update({ favorite: !doc.favorite }).eq('id', doc.id);
+    await fetchDocuments();
+  };
+
+  const handleAssignCollection = async (docId: string, collectionId: string) => {
+    await supabase.from('documents').update({ collection_id: collectionId || null }).eq('id', docId);
     await fetchDocuments();
   };
 
@@ -111,8 +131,23 @@ export default function DocumentsPage() {
               <FileText className="w-5 h-5 text-muted-foreground flex-shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">{doc.name}</p>
-                <p className="text-xs text-muted-foreground">{formatSize(doc.file_size)} · {doc.status}</p>
+                <p className="text-xs text-muted-foreground">{formatSize(doc.file_size)} · <span className={doc.status === 'processed' ? 'text-green-400' : 'text-yellow-400'}>{doc.status}</span></p>
               </div>
+              {collections.length > 0 && (
+                <select
+                  value={doc.collection_id ?? ''}
+                  onChange={(e) => handleAssignCollection(doc.id, e.target.value)}
+                  className="text-xs px-2 py-1.5 rounded bg-secondary/50 border border-border focus:outline-none focus:border-primary"
+                >
+                  <option value="">No collection</option>
+                  {collections.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              )}
+              <button onClick={() => toggleFavorite(doc)} className={`transition-colors ${doc.favorite ? 'text-yellow-400' : 'text-muted-foreground hover:text-yellow-400'}`}>
+                <Star className={`w-4 h-4 ${doc.favorite ? 'fill-current' : ''}`} />
+              </button>
               <span className="text-xs text-muted-foreground">{new Date(doc.created_at).toLocaleDateString()}</span>
               <button onClick={() => handleDelete(doc.id)} className="text-muted-foreground hover:text-red-400 transition-colors">
                 <Trash2 className="w-4 h-4" />

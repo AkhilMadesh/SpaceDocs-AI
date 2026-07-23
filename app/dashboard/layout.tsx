@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { SaturnLogo } from '@/components/logo';
@@ -22,14 +22,21 @@ const navItems = [
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let mounted = true;
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { router.push('/login'); return; }
+      if (!mounted) return;
+      if (!session) {
+        router.replace('/login');
+        return;
+      }
       setLoading(false);
     })();
+    return () => { mounted = false; };
   }, [router]);
 
   const handleSignOut = async () => {
@@ -39,7 +46,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center space-bg">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -47,21 +54,28 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen flex bg-background">
-      <aside className="w-64 border-r border-border flex flex-col h-screen sticky top-0">
+      <aside className="w-60 border-r border-border flex flex-col h-screen sticky top-0">
         <div className="px-5 py-5 border-b border-border">
           <Link href="/" className="flex items-center gap-2.5">
             <SaturnLogo size={28} />
             <span className="text-base font-bold display-font">SpaceDocs <span className="gradient-text">AI</span></span>
           </Link>
         </div>
-        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-          {navItems.map((item) => (
-            <Link key={item.href} href={item.href}
-              className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors">
-              <item.icon className="w-4 h-4" />
-              {item.label}
-            </Link>
-          ))}
+        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-0.5">
+          {navItems.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link key={item.href} href={item.href}
+                className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
+                  active
+                    ? 'bg-primary/10 text-primary font-medium'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50'
+                }`}>
+                <item.icon className="w-4 h-4" />
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
         <div className="p-3 border-t border-border">
           <button onClick={handleSignOut}
