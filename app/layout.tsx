@@ -1,22 +1,19 @@
-'use client';
+import type { Metadata } from "next";
+import "./globals.css";
 
-import './globals.css';
-import { Inter, Space_Grotesk } from 'next/font/google';
-import { AuthProvider } from '@/lib/auth-context';
+export const metadata: Metadata = {
+  title: "SpaceDocs AI — Intelligent Document Analysis",
+  description: "Upload, chat, summarize, translate, and analyze your documents with AI-powered precision.",
+};
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--font-display' });
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang="en" className={`dark ${inter.variable} ${spaceGrotesk.variable}`}>
-      <head>
-        <title>SpaceDocs AI - Chat with Your Documents</title>
-        <meta name="description" content="Upload PDFs, summarize documents, ask questions, translate content, and get intelligent answers in seconds." />
-      </head>
-      <body className={`${inter.className} antialiased`}>
-        <AuthProvider>{children}</AuthProvider>
-      </body>
+    <html lang="en" className="dark">
+      <body className="min-h-screen bg-background text-foreground antialiased">{children}</body>
     </html>
   );
 }

@@ -2,104 +2,63 @@
 @tailwind components;
 @tailwind utilities;
 
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
 :root {
-  --background: hsl(240 10% 4%);
-  --foreground: hsl(0 0% 98%);
-  --card: hsl(240 10% 8%);
-  --primary: hsl(217 91% 60%);
-  --secondary: hsl(240 5% 12%);
-  --muted: hsl(240 5% 15%);
-  --muted-foreground: hsl(240 5% 65%);
-  --border: hsl(240 5% 18%);
+  --background: 222 47% 6%;
+  --foreground: 210 40% 98%;
+  --primary: 199 89% 48%;
+  --primary-foreground: 222 47% 11%;
+  --secondary: 217 33% 17%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217 33% 17%;
+  --muted-foreground: 215 20% 65%;
+  --accent: 217 33% 17%;
+  --accent-foreground: 210 40% 98%;
+  --border: 217 33% 20%;
+  --input: 217 33% 20%;
+  --ring: 199 89% 48%;
+  --radius: 0.5rem;
 }
 
-* {
-  border-color: var(--border);
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
 }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-}
-
-.space-bg {
-  background: radial-gradient(ellipse at top, hsl(240 10% 6%) 0%, hsl(240 10% 3%) 100%);
-  min-height: 100vh;
-}
-
-.star-bg {
-  background-image:
-    radial-gradient(1px 1px at 20% 30%, white, transparent),
-    radial-gradient(1px 1px at 60% 70%, white, transparent),
-    radial-gradient(1px 1px at 80% 10%, white, transparent),
-    radial-gradient(1px 1px at 30% 80%, white, transparent),
-    radial-gradient(1px 1px at 90% 50%, white, transparent),
-    radial-gradient(1px 1px at 10% 60%, white, transparent),
-    radial-gradient(1px 1px at 50% 20%, white, transparent),
-    radial-gradient(1px 1px at 70% 90%, white, transparent);
-  background-size: 200% 200%;
-}
-
-.glass-card {
-  background: hsl(240 10% 8% / 0.6);
-  backdrop-filter: blur(12px);
-  border: 1px solid hsl(240 5% 18%);
-  border-radius: 16px;
-}
-
-.gradient-text {
-  background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 50%, #818cf8 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.display-font {
-  font-family: var(--font-display), 'Space Grotesk', sans-serif;
-  letter-spacing: -0.02em;
-}
-
-.sidebar-item {
-  transition: all 0.15s ease;
-}
-.sidebar-item:hover {
-  background: hsl(240 5% 12%);
-  color: hsl(0 0% 98%);
-}
-.sidebar-item-active {
-  background: hsl(217 91% 60% / 0.15);
-  color: hsl(217 91% 70%);
-  font-weight: 500;
-}
-
-.chat-user {
-  background: hsl(217 91% 60% / 0.15);
-  border-radius: 12px 12px 4px 12px;
-}
-.chat-ai {
-  background: hsl(240 5% 12%);
-  border-radius: 12px 12px 12px 4px;
+@layer components {
+  .display-font {
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .gradient-text {
+    @apply bg-gradient-to-r from-primary to-cyan-400 bg-clip-text text-transparent;
+  }
+  .glass-card {
+    @apply bg-white/5 border border-white/10 backdrop-blur-md;
+  }
+  .space-bg {
+    background: radial-gradient(ellipse at top, hsl(222 47% 8%), hsl(222 47% 4%));
+  }
+  .star-bg {
+    background-image: radial-gradient(1px 1px at 20px 30px, white, transparent),
+      radial-gradient(1px 1px at 40px 70px, white, transparent),
+      radial-gradient(1px 1px at 60px 120px, white, transparent),
+      radial-gradient(1px 1px at 90px 50px, white, transparent),
+      radial-gradient(1px 1px at 130px 80px, white, transparent);
+    background-size: 200px 200px;
+  }
 }
 
 @keyframes fade-in {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
 .animate-fade-in {
-  animation: fade-in 0.5s ease forwards;
+  animation: fade-in 0.5s ease-out;
 }
-
-@keyframes typing {
-  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
-  30% { opacity: 1; transform: translateY(-4px); }
-}
-.typing-dot {
-  animation: typing 1.4s infinite;
-}
-.typing-dot:nth-child(2) { animation-delay: 0.2s; }
-.typing-dot:nth-child(3) { animation-delay: 0.4s; }
-
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: hsl(240 5% 20%); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: hsl(240 5% 25%); }
