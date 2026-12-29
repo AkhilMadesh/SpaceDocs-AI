@@ -1,12 +1,16 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-// AI actions: chat (streamed, with RAG and citations), summarize, translate.
+// AI actions: chat (streamed, with RAG and citations), summarize, translate,
+// describe-image (vision model for charts, pictures, and scanned pages), and
+// ping (checks that the Groq key and models work).
 // The service role key is not used in this function.
 
 const GROQ_API_KEY = Deno.env.get("Groq_API_Key") ?? "";
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 const GROQ_MODEL_NAME = (Deno.env.get("GROQ_MODEL") ?? "").trim() || DEFAULT_GROQ_MODEL;
+const DEFAULT_GROQ_VISION_MODEL = "qwen/qwen3.8-27b";
+const GROQ_VISION_MODEL_NAME = (Deno.env.get("GROQ_VISION_MODEL") ?? "").trim() || DEFAULT_GROQ_VISION_MODEL;
 
 const MAX_CONTEXT = 9000;
 const TOP_CHUNKS = 6;
@@ -14,7 +18,11 @@ const EMBEDDING_DIMS = 384;
 const SECTION_CHARS = 4500;
 const MAX_SECTIONS = 3;
 
-const MAX_BODY_CHARS = 100_000;
+const MAX_BODY_CHARS = 4_000_000;
+const MAX_IMAGE_CHARS = 3_600_000;
+const MAX_IMAGE_LABEL = 80;
+const MAX_IMAGE_CONTEXT = 1500;
+const IMAGE_DATA_URL_RE = /^data:image\/(?:jpeg|jpg|png|webp|gif);base64,/;
 const MAX_MESSAGE_LENGTH = 4000;
 const MAX_HISTORY_ITEMS = 50;
 const MAX_HISTORY_USED = 6;
@@ -117,6 +125,14 @@ async function fetchGroq(body: Record<string, unknown>): Promise<Response> {
   return response;
 }
 
+function groqErrorMessage(status: number): string {
+  if (status === 401 || status === 403) return "The AI service key is not valid. Check the Groq_API_Key secret in Supabase.";
+  if (status === 404) return "The AI model is not available on this Groq account. Check the model secret in Supabase.";
+  if (status === 429) return "The AI service is busy right now. Wait a minute and try again.";
+  if (status === 400) return "The AI service rejected the request. Check the model settings.";
+  return "The AI service returned an error. Please try again.";
+}
+
 async function callGroq(messages: ChatMessage[], options: { temperature?: number; maxTokens?: number } = {}) {
   if (!GROQ_API_KEY) {
     return { error: "AI service is not configured. Please contact support." };
@@ -141,16 +157,94 @@ async function callGroq(messages: ChatMessage[], options: { temperature?: number
   if (!response.ok) {
     const errText = await response.text().catch(() => "");
     console.error("Groq API error:", response.status, errText.slice(0, 500));
-    if (response.status === 429) {
-      return { error: "The AI service is busy right now. Wait a minute and try again." };
-    }
-    return { error: "The AI service returned an error. Please try again." };
+    return { error: groqErrorMessage(response.status) };
   }
 
   const data = await response.json();
   const answer = data.choices?.[0]?.message?.content;
   if (typeof answer !== "string" || !answer.trim()) return { error: "No response from AI. Please try again." };
   return { answer };
+}
+
+// Vision model: describes one page image (chart, picture, scanned page). Used by
+// the browser while it indexes a document. One image per request.
+async function readImage(dataUrl: string, prompt: string): Promise<{ description?: string; error?: string; unavailable?: boolean; busy?: boolean }> {
+  if (!GROQ_API_KEY) {
+    return { error: "AI service is not configured. Add the Groq_API_Key secret in Supabase.", unavailable: true };
+  }
+
+  const body: Record<string, unknown> = {
+    model: GROQ_VISION_MODEL_NAME,
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "text", text: prompt },
+          { type: "image_url", image_url: { url: dataUrl } },
+        ],
+      },
+    ],
+    temperature: 0.2,
+    max_completion_tokens: 900,
+  };
+  if (isReasoningModel(GROQ_VISION_MODEL_NAME)) body.reasoning_effort = "low";
+
+  let response: Response;
+  try {
+    response = await fetchGroq(body);
+  } catch (err) {
+    console.error("Groq vision request failed:", err);
+    return { error: "Could not reach the image reader. Please try again." };
+  }
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => "");
+    console.error("Groq vision API error:", response.status, errText.slice(0, 500));
+    if (response.status === 400 || response.status === 404) {
+      return {
+        error: `The image reader model (${GROQ_VISION_MODEL_NAME}) is not available on this Groq account. Check the GROQ_VISION_MODEL secret.`,
+        unavailable: true,
+      };
+    }
+    return { error: groqErrorMessage(response.status), busy: response.status === 429 };
+  }
+
+  const data = await response.json();
+  const text = data.choices?.[0]?.message?.content;
+  if (typeof text !== "string" || !text.trim()) return { error: "No description received from the image reader. Please try again." };
+  return { description: text.trim() };
+}
+
+// Sends a tiny request to check that the key works and the model is available.
+async function pingModel(model: string): Promise<{ ok: boolean; error?: string }> {
+  if (!GROQ_API_KEY) return { ok: false, error: "The Groq_API_Key secret is missing." };
+
+  const body: Record<string, unknown> = {
+    model,
+    messages: [{ role: "user", content: "Reply with OK." }],
+    temperature: 0,
+  };
+  if (isReasoningModel(model)) body.max_completion_tokens = 32;
+  else body.max_tokens = 32;
+
+  try {
+    const response = await fetch(GROQ_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${GROQ_API_KEY}`,
+      },
+      body: JSON.stringify(body),
+    });
+    if (response.ok) return { ok: true };
+    const errText = await response.text().catch(() => "");
+    console.error("Groq ping error:", model, response.status, errText.slice(0, 300));
+    if (response.status === 404) return { ok: false, error: `The model ${model} is not available on this Groq account.` };
+    return { ok: false, error: groqErrorMessage(response.status) };
+  } catch (err) {
+    console.error("Groq ping failed:", err);
+    return { ok: false, error: "Could not reach the AI service. Check the connection and try again." };
+  }
 }
 
 // --- EMBEDDINGS (Supabase built-in gte-small, same model as embed-chunks) ---
@@ -344,10 +438,31 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Invalid request body." }, 400, origin);
     }
 
-    const { action, message, documentId, targetLanguage, history } = body;
+    const { action, message, documentId, targetLanguage, history, image, pageNumber, label, context } = body;
 
-    if (action !== "chat" && action !== "summarize" && action !== "translate") {
-      return json({ error: "Unknown action. Use chat, summarize, or translate." }, 400, origin);
+    if (
+      action !== "chat" && action !== "summarize" && action !== "translate" &&
+      action !== "describe-image" && action !== "ping"
+    ) {
+      return json({ error: "Unknown action. Use chat, summarize, translate, describe-image, or ping." }, 400, origin);
+    }
+
+    // --- PING: check that the Groq key and both models work ---
+    if (action === "ping") {
+      const [text, vision] = await Promise.all([pingModel(GROQ_MODEL_NAME), pingModel(GROQ_VISION_MODEL_NAME)]);
+      return json(
+        {
+          keyConfigured: Boolean(GROQ_API_KEY),
+          textModel: GROQ_MODEL_NAME,
+          textOk: text.ok,
+          textError: text.error,
+          visionModel: GROQ_VISION_MODEL_NAME,
+          visionOk: vision.ok,
+          visionError: vision.error,
+        },
+        200,
+        origin,
+      );
     }
 
     let docId: string | null = null;
@@ -407,6 +522,25 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    let cleanImage = "";
+    let imagePage: number | null = null;
+    let imageLabel = "";
+    let imageContext = "";
+    if (action === "describe-image") {
+      if (typeof image !== "string" || image.length > MAX_IMAGE_CHARS || !IMAGE_DATA_URL_RE.test(image)) {
+        return json({ error: "The image is missing, not supported, or too large." }, 400, origin);
+      }
+      cleanImage = image;
+      if (pageNumber !== undefined && pageNumber !== null) {
+        if (typeof pageNumber !== "number" || !Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > 100_000) {
+          return json({ error: "Invalid page number." }, 400, origin);
+        }
+        imagePage = pageNumber;
+      }
+      if (typeof label === "string") imageLabel = label.replace(/\s+/g, " ").trim().slice(0, MAX_IMAGE_LABEL);
+      if (typeof context === "string") imageContext = context.slice(0, MAX_IMAGE_CONTEXT);
+    }
+
     // --- DAILY LIMIT ---
     const limitCheck = await checkDailyLimit(supabase, user.id);
     if (!limitCheck.allowed) {
@@ -437,13 +571,33 @@ Deno.serve(async (req: Request) => {
       }
       documentName = doc.name ?? "";
       documentContext = (doc.extracted_text ?? "").toString();
-      if (!documentContext.trim()) {
+    }
+
+    // --- DESCRIBE IMAGE (vision model, used while a document is indexed) ---
+    if (action === "describe-image") {
+      const where = imagePage != null ? `page ${imagePage}` : imageLabel || "an embedded image";
+      const lines = [
+        "You read one page or image from a document so that it can be searched later.",
+        `Location: ${where}.`,
+      ];
+      if (imageContext.trim()) lines.push(`Text on this page, for context:\n${imageContext.trim()}`);
+      lines.push(
+        "",
+        "Describe the visual content in plain text. Include charts, graphs, tables, diagrams, maps, photos, and text that appears inside images.",
+        "For charts and graphs, give the title, axis labels, units, key values, trends, and comparisons. Copy important numbers exactly as shown.",
+        "Do not guess values that you cannot see. If there is no visual content, reply: No visual content.",
+        "Keep the answer under 250 words.",
+      );
+      const result = await readImage(cleanImage, lines.join("\n"));
+      if (result.error) {
+        const status = result.unavailable ? 503 : result.busy ? 429 : 502;
         return json(
-          { error: "This document has no extracted text yet. Wait until it is ready, or upload a text-based file." },
-          400,
+          { error: result.error, ...(result.unavailable ? { code: "vision_unavailable" } : {}) },
+          status,
           origin,
         );
       }
+      return json({ description: result.description }, 200, origin);
     }
 
     // --- CHAT (streamed over Server-Sent Events) ---
@@ -497,10 +651,7 @@ Deno.serve(async (req: Request) => {
       if (!groqResponse.ok || !groqResponse.body) {
         const errText = await groqResponse.text().catch(() => "");
         console.error("Groq API error:", groqResponse.status, errText.slice(0, 500));
-        const message = groqResponse.status === 429
-          ? "The AI service is busy right now. Wait a minute and try again."
-          : "The AI service returned an error. Please try again.";
-        return json({ error: message }, 502, origin);
+        return json({ error: groqErrorMessage(groqResponse.status) }, 502, origin);
       }
 
       const encoder = new TextEncoder();

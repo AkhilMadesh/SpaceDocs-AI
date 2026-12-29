@@ -24,7 +24,7 @@ export interface ChatHistoryItem {
 }
 
 interface ChatPayload {
-  action: 'chat' | 'summarize' | 'translate';
+  action: 'chat' | 'summarize' | 'translate' | 'ping';
   message?: string;
   documentId?: string;
   targetLanguage?: string;
@@ -65,6 +65,27 @@ function sanitizeCitations(value: unknown): Citation[] | undefined {
 }
 
 export { sanitizeCitations };
+
+export interface PingResult {
+  keyConfigured: boolean;
+  textModel: string;
+  textOk: boolean;
+  textError?: string;
+  visionModel: string;
+  visionOk: boolean;
+  visionError?: string;
+}
+
+/** Checks that the Groq key works and that the text and vision models answer. */
+export async function pingAI(): Promise<PingResult> {
+  const response = await postToAI({ action: 'ping' });
+  if (!response.ok) throw await readError(response);
+  const data = await response.json().catch(() => null as PingResult | null);
+  if (!data || typeof data.textOk !== 'boolean') {
+    throw new Error('Could not read the AI check result. Please try again.');
+  }
+  return data;
+}
 
 async function postToAI(payload: ChatPayload): Promise<Response> {
   const token = await getAccessToken();

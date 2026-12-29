@@ -50,14 +50,14 @@ the README.
 - Confirm the document belongs to the caller.
 - Validate all input. Limit CORS to the site and localhost.
 
-## Current known state (after Phase 2)
+## Current known state (after Phase 2 + image RAG)
 
 - Phase 1 (security) is done: JWT check and validation in Edge Functions, RLS,
   base + security migrations, `backfill-text` removed.
 - Phase 2 (core features) is done in code:
   - Text extraction runs in the browser (`lib/extract-text.ts`): PDF with
     `pdfjs-dist` (worker at `public/pdf.worker.min.mjs`), DOCX with `mammoth`,
-    TXT/MD plain read. Scanned PDFs get a clear error. `.doc` is not supported.
+    TXT/MD plain read. `.doc` is not supported.
   - Chunks have page numbers (PDF only) and overlap. The new `embed-chunks`
     Edge Function makes `gte-small` embeddings (384 dims) and stores chunks.
     It is a single self-contained file because it is deployed from the dashboard.
@@ -67,6 +67,24 @@ the README.
   - Summaries and translations go section by section (4500 chars x 3 sections)
     and return a `notice` when the end of a long document is left out.
   - Chat "Clear" deletes `chat_history` rows after a confirm.
+- Image reading (advanced files):
+  - PDF pages with pictures, pages that look like vector charts, and scanned
+    PDF pages are rendered to JPEG in the browser. DOCX embedded images are
+    collected with `mammoth.convertToHtml`. Up to `MAX_VISUALS` (8) pages or
+    images per file. TXT, MD, and standalone image files are not image-read.
+  - The browser sends each image one at a time to `chat-with-docs` action
+    `describe-image`. That action calls the Groq vision model `GROQ_VISION_MODEL`
+    (default `qwen/qwen3.8-27b`, preview) and returns a text description.
+    Descriptions become chunks (`Visual content on page N: ...`) and are added
+    to `extracted_text` under "Visual content from images".
+  - If the vision model fails or is not available, the text is still indexed
+    and the upload row shows a notice. If the file has no text (scanned PDF),
+    the upload fails with the reason.
+  - `chat-with-docs` action `ping` checks the key and both models. The Settings
+    page has a "Check AI connection" button that uses it.
+  - No database migration is needed for image reading.
+  - Groq free-tier vision limits apply (qwen 3.8 27B: 10 requests/min,
+    100/day, each image counts as 2048 input tokens, 8000 tokens/min).
 - `next.config.js` and `next.config.mjs` still both exist (Phase 5).
 - Deploy note: manually deployed Edge Functions must be pasted as one file, so
   do not import shared files from other Edge Function folders.

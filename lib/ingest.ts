@@ -1,5 +1,6 @@
 // Upload pipeline: extract text in the browser, store the file, save the row,
-// then ask the `embed-chunks` Edge Function to make and store embeddings.
+// read page images with the vision model, then ask the `embed-chunks` Edge
+// Function to make and store embeddings.
 
 import { supabase } from './supabase';
 import {
@@ -12,6 +13,7 @@ import {
   limitChunksForIndex,
   mimeTypeOf,
 } from './extract-text';
+import type { VisualSource } from './extract-text';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
@@ -28,10 +30,10 @@ export class ProcessError extends Error {
   }
 }
 
-export type ProcessStage = 'extracting' | 'uploading' | 'processing';
+export type ProcessStage = 'extracting' | 'uploading' | 'vision' | 'processing';
 
 export interface ProcessCallbacks {
-  onStage?: (stage: ProcessStage, percent?: number) => void;
+  onStage?: (stage: ProcessStage, percent?: number, detail?: string) => void;
   onDocSaved?: (doc: { id: string; storage_path: string }) => void;
 }
 
@@ -42,6 +44,12 @@ export interface ProcessInput {
   /** Set when retrying a document that already has a Storage file and database row. */
   existingDoc?: { id: string; storage_path: string };
   callbacks?: ProcessCallbacks;
+}
+
+export interface ProcessResult {
+  docId: string;
+  /** Present when some image content was left out or could not be read. */
+  notice?: string;
 }
 
 function safeStorageName(name: string): string {
@@ -136,6 +144,56 @@ async function requestEmbeddings(
   }
 }
 
+/**
+ * Asks the vision model to describe one page or image (charts, tables, photos,
+ * text inside pictures). Returns an error object for model problems so the
+ * rest of the document can still be indexed.
+ */
+async function requestImageDescription(
+  documentId: string,
+  visual: VisualSource,
+): Promise<{ description?: string; error?: string; unavailable?: boolean }> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    throw new ProcessError('Your session has expired. Please sign in again.');
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${SUPABASE_URL}/functions/v1/chat-with-docs`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({
+        action: 'describe-image',
+        documentId,
+        image: visual.dataUrl,
+        pageNumber: visual.pageNumber,
+        label: visual.label,
+        context: visual.contextText.slice(0, 1500),
+      }),
+    });
+  } catch {
+    throw new ProcessError('Could not reach the image reader. Check your connection and try again.');
+  }
+
+  const data = await response.json().catch(() => ({} as { description?: string; error?: string; code?: string }));
+  if (response.ok && typeof data.description === 'string' && data.description.trim()) {
+    return { description: data.description.trim() };
+  }
+  if (response.status === 401) {
+    throw new ProcessError('Your session has expired. Please sign in again.');
+  }
+  if (response.status === 404) throw new ProcessError('Document not found.');
+  if (response.status === 413) throw new ProcessError('This image is too large to read.');
+  if (response.status === 503 || data.code === 'vision_unavailable') {
+    return { error: data.error ?? 'The image reader is not available right now.', unavailable: true };
+  }
+  return { error: data.error ?? `Could not read this image (${response.status}).` };
+}
+
 export async function downloadDocumentFile(storagePath: string): Promise<Blob> {
   const { data, error } = await supabase.storage.from('documents').download(storagePath);
   if (error || !data) {
@@ -148,7 +206,7 @@ export async function downloadDocumentFile(storagePath: string): Promise<Blob> {
  * Full upload flow for one file. Throws ProcessError with a message that is
  * safe to show to the user.
  */
-export async function processDocument(input: ProcessInput): Promise<{ docId: string }> {
+export async function processDocument(input: ProcessInput): Promise<ProcessResult> {
   const { file, fileName, userId, existingDoc, callbacks } = input;
 
   const ext = extensionOf(fileName);
@@ -167,8 +225,12 @@ export async function processDocument(input: ProcessInput): Promise<{ docId: str
     throw new ProcessError('Could not read this document. It may be damaged or password protected.');
   }
 
-  const chunks = limitChunksForIndex(chunkPages(extracted.pages));
-  if (chunks.length === 0) throw new ProcessError('This document has no readable text.');
+  const textChunks = chunkPages(extracted.pages);
+  if (textChunks.length === 0 && extracted.visuals.length === 0) {
+    throw new ProcessError('This document has no readable text.');
+  }
+
+  const plannedChunks = textChunks.length + extracted.visuals.length;
 
   let storagePath: string;
   if (existingDoc) {
@@ -218,9 +280,80 @@ export async function processDocument(input: ProcessInput): Promise<{ docId: str
     callbacks?.onDocSaved?.({ id: docId, storage_path: storagePath });
   }
 
+  // --- READ IMAGES (charts, pictures, scanned pages) ---
+  const notes: string[] = [];
+  if (extracted.visualNote) notes.push(extracted.visualNote);
+
+  const visualChunks: Array<{ content: string; pageNumber: number | null }> = [];
+  const visualTexts: string[] = [];
+
+  for (let i = 0; i < extracted.visuals.length; i++) {
+    const visual = extracted.visuals[i];
+    callbacks?.onStage?.(
+      'vision',
+      Math.round((i / Math.max(1, extracted.visuals.length)) * 100),
+      `Reading ${visual.label} (${i + 1} of ${extracted.visuals.length})…`,
+    );
+
+    let result: { description?: string; error?: string; unavailable?: boolean };
+    try {
+      result = await requestImageDescription(docId, visual);
+    } catch (err) {
+      notes.push(`Reading images stopped: ${err instanceof Error ? err.message : 'unknown error'}`);
+      break;
+    }
+
+    if (result.description) {
+      const prefix = visual.pageNumber != null
+        ? `Visual content on page ${visual.pageNumber}:`
+        : `Visual content (${visual.label}):`;
+      const description = result.description.slice(0, 1800).trim();
+      if (description) {
+        visualChunks.push({ content: `${prefix} ${description}`, pageNumber: visual.pageNumber });
+        visualTexts.push(`${prefix}\n${description}`);
+      }
+      continue;
+    }
+
+    const unread = extracted.visuals.length - i;
+    notes.push(
+      `Reading images stopped: ${result.error ?? 'The image reader failed.'} ${unread} image${unread === 1 ? '' : 's'} were not read.`,
+    );
+    break;
+  }
+
+  const visualText = visualTexts.length > 0
+    ? `Visual content from images:\n\n${visualTexts.join('\n\n')}`
+    : '';
+  const finalText = [extracted.text, visualText].filter(Boolean).join('\n\n').trim();
+
+  const allChunks = limitChunksForIndex([
+    ...textChunks,
+    ...visualChunks.map((chunk, i) => ({ ...chunk, index: plannedChunks + i })),
+  ]);
+
+  if (allChunks.length === 0 || !finalText) {
+    await supabase.from('documents').update({ status: 'failed' }).eq('id', docId);
+    const detail = notes.length > 0 ? ` ${notes[notes.length - 1]}` : '';
+    throw new ProcessError(`Could not read any content from this document.${detail}`, { docId, storagePath });
+  }
+
+  // Save the text that includes image descriptions. Chat fallback, summaries,
+  // and translations use this text.
+  if (finalText !== extracted.text) {
+    const { error: textError } = await supabase
+      .from('documents')
+      .update({ extracted_text: finalText })
+      .eq('id', docId);
+    if (textError) {
+      await supabase.from('documents').update({ status: 'failed' }).eq('id', docId);
+      throw new ProcessError('Could not save the document text. Please try again.', { docId, storagePath });
+    }
+  }
+
   callbacks?.onStage?.('processing', 100);
   try {
-    await requestEmbeddings(docId, chunks.map((c) => ({ index: c.index, content: c.content, pageNumber: c.pageNumber })));
+    await requestEmbeddings(docId, allChunks.map((c) => ({ index: c.index, content: c.content, pageNumber: c.pageNumber })));
   } catch (err) {
     await supabase.from('documents').update({ status: 'failed' }).eq('id', docId);
     if (err instanceof ProcessError) {
@@ -236,5 +369,5 @@ export async function processDocument(input: ProcessInput): Promise<{ docId: str
     throw new ProcessError('Could not finish processing the document. Please try again.', { docId, storagePath });
   }
 
-  return { docId };
+  return { docId, notice: notes.length > 0 ? notes.join(' ') : undefined };
 }

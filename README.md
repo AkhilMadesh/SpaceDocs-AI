@@ -299,7 +299,7 @@ SELECT * FROM match_chunks(
 ## ⚠️ Known Limitations
 
 - 📄 Client-side PDF extraction depends on `pdf.js`/`@xenova/transformers`, which aren't currently declared in `package.json` dependencies — they need to be installed for text extraction and embeddings to work reliably.
-- 🌐 Scanned/image-only PDFs aren't OCR'd, so no text is extracted from them.
+- 🌐 Scanned PDFs, and pictures or charts in PDF and DOCX files, are read by a Groq vision model during upload. Up to 8 pages or images per file are read on the free tier. Standalone image files, `.doc`, and `.pptx` are not supported yet.
 - 🔑 The Groq API key must be configured as an Edge Function secret; without it, chat/summarize/translate return a "not configured" error.
 - 🧮 `document_chunks` and `match_chunks` exist in the schema but aren't yet wired into the chat flow — chat currently uses the full `extracted_text`, not chunked retrieval.
 
@@ -308,7 +308,7 @@ SELECT * FROM match_chunks(
 ## 🔭 Future Improvements
 
 - [ ] Wire up `document_chunks` + `match_chunks` for true chunked retrieval instead of full-document context
-- [ ] Server-side OCR for scanned documents
+- [x] Vision/OCR reading for scanned PDFs, pictures, and charts (first 8 pages or images per file)
 - [ ] Reranking layer for retrieved chunks
 - [ ] Multi-document comparison view
 - [ ] Shareable document links between users

@@ -6,7 +6,7 @@ import { ProcessError, downloadDocumentFile, processDocument } from '@/lib/inges
 import { MAX_FILE_BYTES, extensionOf, isAcceptedExtension } from '@/lib/extract-text';
 import {
   FileText, Upload, Trash2, Loader as Loader2, Star, RefreshCw,
-  CircleAlert as AlertCircle, X,
+  CircleAlert as AlertCircle, CheckCircle2, X,
 } from 'lucide-react';
 
 interface Document {
@@ -33,6 +33,7 @@ interface UploadItem {
   progress: number;
   stageText: string;
   error: string;
+  notice: string;
   /** Kept in memory so a failed upload can be retried without picking the file again. */
   file: File | null;
   docId: string | null;
@@ -95,7 +96,7 @@ export default function DocumentsPage() {
       return;
     }
 
-    updateUpload(key, { status: 'uploading', progress: 0, error: '', stageText: existingDoc ? 'Downloading file…' : 'Reading document…' });
+    updateUpload(key, { status: 'uploading', progress: 0, error: '', notice: '', stageText: existingDoc ? 'Downloading file…' : 'Reading document…' });
 
     try {
       // Only the text is read here. If the file is no longer in memory (retry of a
@@ -106,18 +107,20 @@ export default function DocumentsPage() {
           ? await downloadDocumentFile(existingDoc.storage_path)
           : (() => { throw new ProcessError('The file is no longer available. Select it again.'); })();
 
-      await processDocument({
+      const result = await processDocument({
         file: blob,
         fileName,
         userId: user.id,
         existingDoc: existingDoc ? { id: existingDoc.id, storage_path: existingDoc.storage_path } : undefined,
         callbacks: {
-          onStage: (stage, percent) => {
+          onStage: (stage, percent, detail) => {
             if (stage === 'extracting') {
               updateUpload(key, { status: 'uploading', progress: 0, stageText: 'Reading document…' });
             } else if (stage === 'uploading') {
               const pct = percent ?? 0;
               updateUpload(key, { status: 'uploading', progress: pct, stageText: `Uploading… ${pct}%` });
+            } else if (stage === 'vision') {
+              updateUpload(key, { status: 'processing', progress: percent ?? 0, stageText: detail ?? 'Reading images…' });
             } else {
               updateUpload(key, { status: 'processing', progress: 100, stageText: 'Creating search index…' });
             }
@@ -126,8 +129,13 @@ export default function DocumentsPage() {
         },
       });
 
-      // Done. Remove the progress row; the document list shows the file as Ready.
-      setUploads((prev) => prev.filter((u) => u.key !== key));
+      if (result.notice) {
+        // Keep the row open so the user can read what was left out.
+        updateUpload(key, { status: 'ready', progress: 100, notice: result.notice });
+      } else {
+        // Done. Remove the progress row; the document list shows the file as Ready.
+        setUploads((prev) => prev.filter((u) => u.key !== key));
+      }
       await fetchDocuments();
       return;
     } catch (err) {
@@ -168,6 +176,7 @@ export default function DocumentsPage() {
           progress: 0,
           stageText: initialError ? '' : 'Reading document…',
           error: initialError,
+          notice: '',
           file,
           docId: null,
           storagePath: null,
@@ -203,6 +212,7 @@ export default function DocumentsPage() {
         progress: 0,
         stageText: 'Downloading file…',
         error: '',
+        notice: '',
         file: null,
         docId: doc.id,
         storagePath: doc.storage_path,
@@ -269,7 +279,7 @@ export default function DocumentsPage() {
         <label className="flex flex-col items-center justify-center gap-3 cursor-pointer border-2 border-dashed border-border rounded-xl py-12 px-4 text-center hover:border-primary/50 transition-colors">
           <Upload className="w-8 h-8 text-muted-foreground" />
           <span className="text-sm text-muted-foreground">Click to upload documents (PDF, DOCX, TXT, MD)</span>
-          <span className="text-xs text-muted-foreground/80">Up to 20 MB per file. You can select more than one file. Scanned PDFs have no text and cannot be read.</span>
+          <span className="text-xs text-muted-foreground/80">Up to 20 MB per file. You can select more than one file. Pictures, charts, and scanned pages in PDF and DOCX files are read with the image reader (up to 8 pages or images per file).</span>
           <input type="file" className="hidden" onChange={handleUpload} accept=".pdf,.docx,.txt,.md" multiple />
         </label>
       </div>
@@ -281,13 +291,15 @@ export default function DocumentsPage() {
               <div className="flex items-center gap-3">
                 {u.status === 'failed' ? (
                   <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
+                ) : u.status === 'ready' ? (
+                  <CheckCircle2 className="w-4 h-4 text-green-400 flex-shrink-0" />
                 ) : (
                   <Loader2 className="w-4 h-4 text-primary animate-spin flex-shrink-0" />
                 )}
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{u.fileName}</p>
                   <p className={`text-xs ${u.status === 'failed' ? 'text-red-400' : 'text-muted-foreground'}`}>
-                    {u.status === 'failed' ? u.error : u.stageText}
+                    {u.status === 'failed' ? u.error : u.status === 'ready' ? `Ready. ${u.notice}` : u.stageText}
                   </p>
                 </div>
                 {u.status === 'failed' && (
@@ -307,8 +319,17 @@ export default function DocumentsPage() {
                     </button>
                   </>
                 )}
+                {u.status === 'ready' && (
+                  <button
+                    onClick={() => setUploads((prev) => prev.filter((x) => x.key !== u.key))}
+                    aria-label="Dismiss"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
               </div>
-              {u.status !== 'failed' && (
+              {(u.status === 'uploading' || u.status === 'processing') && (
                 <div className="mt-2 h-1.5 rounded-full bg-secondary overflow-hidden">
                   <div className="h-full bg-primary transition-all" style={{ width: `${u.progress}%` }} />
                 </div>
