@@ -7,6 +7,7 @@ import { FileText, Upload, Trash2, Loader as Loader2, Star, FolderOpen, ChevronD
 interface Document {
   id: string;
   name: string;
+  storage_path: string | null;
   status: string;
   file_type: string;
   file_size: number;
@@ -31,7 +32,7 @@ export default function DocumentsPage() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     const [docs, cols] = await Promise.all([
-      supabase.from('documents').select('id, name, status, file_type, file_size, created_at, favorite, collection_id').eq('user_id', user.id).order('created_at', { ascending: false }),
+      supabase.from('documents').select('id, name, storage_path, status, file_type, file_size, created_at, favorite, collection_id').eq('user_id', user.id).order('created_at', { ascending: false }),
       supabase.from('collections').select('id, name').eq('user_id', user.id).order('name', { ascending: true }),
     ]);
     setDocuments(docs.data ?? []);
@@ -79,9 +80,26 @@ export default function DocumentsPage() {
     setUploading(false);
   };
 
-  const handleDelete = async (id: string) => {
-    await supabase.from('documents').delete().eq('id', id);
-    await fetchDocuments();
+  const handleDelete = async (doc: Document) => {
+    setError('');
+    try {
+      // Delete the stored file first. RLS lets a user delete only their own folder.
+      if (doc.storage_path) {
+        const { error: storageError } = await supabase.storage.from('documents').remove([doc.storage_path]);
+        if (storageError) {
+          setError('Could not delete the file. Please try again.');
+          return;
+        }
+      }
+      const { error: deleteError } = await supabase.from('documents').delete().eq('id', doc.id);
+      if (deleteError) {
+        setError('Could not delete the document. Please try again.');
+        return;
+      }
+      await fetchDocuments();
+    } catch {
+      setError('Could not delete the document. Please try again.');
+    }
   };
 
   const toggleFavorite = async (doc: Document) => {
@@ -149,7 +167,7 @@ export default function DocumentsPage() {
                 <Star className={`w-4 h-4 ${doc.favorite ? 'fill-current' : ''}`} />
               </button>
               <span className="text-xs text-muted-foreground">{new Date(doc.created_at).toLocaleDateString()}</span>
-              <button onClick={() => handleDelete(doc.id)} className="text-muted-foreground hover:text-red-400 transition-colors">
+              <button onClick={() => handleDelete(doc)} className="text-muted-foreground hover:text-red-400 transition-colors">
                 <Trash2 className="w-4 h-4" />
               </button>
             </div>
