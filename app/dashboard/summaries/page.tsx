@@ -65,9 +65,12 @@ export default function SummariesPage() {
   };
 
   return (
-    <div className="p-8 max-w-4xl">
-      <h1 className="text-2xl font-bold mb-1 display-font">Summaries</h1>
-      <p className="text-sm text-muted-foreground mb-8">Generate AI-powered summaries of your documents</p>
+    <div className="mx-auto max-w-4xl p-8">
+      <div className="mb-8">
+        <p className="mb-1 text-xs font-medium uppercase tracking-widest text-primary">Workspace</p>
+        <h1 className="page-title">Summaries</h1>
+        <p className="page-subtitle">Make a short summary of any document with AI.</p>
+      </div>
 
       <div className="glass-card rounded-2xl p-6 mb-6">
         <label className="text-xs font-medium text-muted-foreground mb-2 block">Select a document</label>

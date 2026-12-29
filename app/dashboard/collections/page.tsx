@@ -68,11 +68,12 @@ export default function CollectionsPage() {
     : documents;
 
   return (
-    <div className="p-8 max-w-6xl">
-      <div className="flex items-center justify-between mb-6">
+    <div className="mx-auto max-w-6xl p-8">
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold mb-1 display-font">Collections</h1>
-          <p className="text-sm text-muted-foreground">Organize your documents into folders</p>
+          <p className="mb-1 text-xs font-medium uppercase tracking-widest text-primary">Library</p>
+          <h1 className="page-title">Collections</h1>
+          <p className="page-subtitle">Organize your documents into folders.</p>
         </div>
         <button onClick={() => setShowCreate(true)}
           className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors">

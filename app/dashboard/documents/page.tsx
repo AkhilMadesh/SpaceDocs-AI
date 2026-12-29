@@ -267,18 +267,24 @@ export default function DocumentsPage() {
   };
 
   return (
-    <div className="p-8 max-w-6xl">
-      <h1 className="text-2xl font-bold mb-1 display-font">Documents</h1>
-      <p className="text-sm text-muted-foreground mb-8">Upload and manage your documents</p>
+    <div className="mx-auto max-w-6xl p-8">
+      <div className="mb-8">
+        <p className="mb-1 text-xs font-medium uppercase tracking-widest text-primary">Workspace</p>
+        <h1 className="page-title">Documents</h1>
+        <p className="page-subtitle">Upload and manage your documents.</p>
+      </div>
 
       {error && (
         <div className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-sm text-red-400 mb-4">{error}</div>
       )}
 
-      <div className="glass-card rounded-2xl p-6 mb-6">
-        <label className="flex flex-col items-center justify-center gap-3 cursor-pointer border-2 border-dashed border-border rounded-xl py-12 px-4 text-center hover:border-primary/50 transition-colors">
-          <Upload className="w-8 h-8 text-muted-foreground" />
-          <span className="text-sm text-muted-foreground">Click to upload documents (PDF, DOCX, TXT, MD)</span>
+      <div className="glass-card mb-6 p-6">
+        <label className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-border px-4 py-12 text-center transition-colors hover:border-primary/50 hover:bg-primary/[0.03]">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <Upload className="h-6 w-6" />
+          </div>
+          <span className="text-sm font-medium text-foreground">Click to upload documents</span>
+          <span className="text-xs text-muted-foreground">PDF, DOCX, TXT, or MD</span>
           <span className="text-xs text-muted-foreground/80">Up to 20 MB per file. You can select more than one file. Pictures, charts, and scanned pages in PDF and DOCX files are read with the image reader (up to 8 pages or images per file).</span>
           <input type="file" className="hidden" onChange={handleUpload} accept=".pdf,.docx,.txt,.md" multiple />
         </label>
@@ -346,8 +352,10 @@ export default function DocumentsPage() {
       ) : (
         <div className="space-y-2">
           {documents.map((doc) => (
-            <div key={doc.id} className="glass-card rounded-xl px-4 py-4 flex items-center gap-4">
-              <FileText className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+            <div key={doc.id} className="glass-card glass-card-hover flex items-center gap-4 rounded-xl px-4 py-4">
+              <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <FileText className="h-4 w-4" />
+              </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">{doc.name}</p>
                 <p className="text-xs text-muted-foreground">

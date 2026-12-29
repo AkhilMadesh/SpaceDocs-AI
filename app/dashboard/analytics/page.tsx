@@ -64,9 +64,12 @@ export default function AnalyticsPage() {
   const maxType = Math.max(...data.byFileType.map((t) => t.count), 1);
 
   return (
-    <div className="p-8 max-w-6xl">
-      <h1 className="text-2xl font-bold mb-1 display-font">Analytics</h1>
-      <p className="text-sm text-muted-foreground mb-8">Insights into your document usage</p>
+    <div className="mx-auto max-w-6xl p-8">
+      <div className="mb-8">
+        <p className="mb-1 text-xs font-medium uppercase tracking-widest text-primary">Library</p>
+        <h1 className="page-title">Analytics</h1>
+        <p className="page-subtitle">See your document types and recent activity.</p>
+      </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         {cards.map((c) => (

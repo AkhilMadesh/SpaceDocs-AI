@@ -18,58 +18,62 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     setError('');
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email);
-      if (error) { setError(error.message); setLoading(false); return; }
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email);
+      if (resetError) { setError(resetError.message); setLoading(false); return; }
       setSent(true);
       setLoading(false);
     } catch {
-      setError('An unexpected error occurred.');
+      setError('Something went wrong. Please try again.');
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6 py-12 space-bg">
-      <div className="w-full max-w-sm">
-        <Link href="/" className="flex items-center gap-2.5 mb-10 justify-center">
+    <div className="flex min-h-screen items-center justify-center px-6 py-12">
+      <div className="w-full max-w-sm animate-fade-in">
+        <Link href="/" className="mb-10 flex items-center justify-center gap-2.5">
           <SaturnLogo size={36} />
           <span className="text-lg font-bold display-font">SpaceDocs <span className="gradient-text">AI</span></span>
         </Link>
 
         {sent ? (
-          <div className="text-center">
-            <CheckCircle className="w-12 h-12 text-primary mx-auto mb-4" />
-            <h1 className="text-xl font-bold mb-2 display-font">Check your email</h1>
-            <p className="text-sm text-muted-foreground mb-6">We&apos;ve sent a password reset link to {email}.</p>
-            <Link href="/login" className="text-sm text-primary hover:underline">Back to sign in</Link>
+          <div className="glass-card p-8 text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <CheckCircle className="h-5 w-5" />
+            </div>
+            <h1 className="display-font mb-2 text-2xl font-bold">Check your email</h1>
+            <p className="mb-6 text-sm text-muted-foreground">
+              We sent a password reset link to <span className="font-medium text-foreground">{email}</span>.
+            </p>
+            <Link href="/login" className="btn-primary w-full">Back to sign in</Link>
           </div>
         ) : (
           <>
-            <h1 className="text-2xl font-bold mb-1 display-font text-center">Reset password</h1>
-            <p className="text-sm text-muted-foreground mb-8 text-center">Enter your email to receive a reset link</p>
+            <h1 className="display-font mb-1.5 text-center text-3xl font-bold">Reset password</h1>
+            <p className="mb-8 text-center text-sm text-muted-foreground">Enter your email to get a reset link.</p>
 
             {error && (
-              <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-sm text-red-400 mb-4">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />{error}
+              <div className="mb-5 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+                <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                <span>{error}</span>
               </div>
             )}
 
             <form className="space-y-4" onSubmit={handleSubmit}>
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Email</label>
+                <label htmlFor="reset-email" className="mb-1.5 block text-xs font-medium text-muted-foreground">Email</label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-secondary/50 border border-border text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary transition-colors" />
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <input id="reset-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com" className="field !pl-10" />
                 </div>
               </div>
-              <button type="submit" disabled={loading}
-                className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-60">
-                {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Sending...</> : <>Send Reset Link <ArrowRight className="w-4 h-4" /></>}
+              <button type="submit" disabled={loading} className="btn-primary w-full !py-2.5">
+                {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending…</> : <>Send reset link <ArrowRight className="h-4 w-4" /></>}
               </button>
             </form>
 
-            <p className="text-center text-xs text-muted-foreground mt-6">
+            <p className="mt-6 text-center text-xs text-muted-foreground">
               <Link href="/login" className="text-primary hover:underline">Back to sign in</Link>
             </p>
           </>

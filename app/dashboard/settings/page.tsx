@@ -32,21 +32,25 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="p-8 max-w-2xl">
-      <h1 className="text-2xl font-bold mb-1 display-font">Settings</h1>
-      <p className="text-sm text-muted-foreground mb-8">Manage your account</p>
+    <div className="mx-auto max-w-2xl p-8">
+      <div className="mb-8">
+        <p className="mb-1 text-xs font-medium uppercase tracking-widest text-primary">Account</p>
+        <h1 className="page-title">Settings</h1>
+        <p className="page-subtitle">Your account and AI service status.</p>
+      </div>
 
-      <div className="glass-card rounded-2xl p-6 space-y-4 mb-6">
+      <div className="glass-card mb-6 space-y-4 p-6">
+        <h2 className="display-font text-base font-semibold">Profile</h2>
         <div>
-          <label className="text-xs font-medium text-muted-foreground block mb-1.5">Email</label>
-          <input type="email" value={email} disabled className="w-full px-4 py-2.5 rounded-lg bg-secondary/50 border border-border text-sm" />
+          <label className="mb-1.5 block text-xs font-medium text-muted-foreground">Email</label>
+          <input type="email" value={email} disabled className="field opacity-70" />
         </div>
       </div>
 
-      <div className="glass-card rounded-2xl p-6 space-y-4">
+      <div className="glass-card space-y-4 p-6">
         <div>
-          <h2 className="text-sm font-semibold">AI service</h2>
-          <p className="text-xs text-muted-foreground mt-1">
+          <h2 className="display-font text-base font-semibold">AI service</h2>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             Check that the Groq API key works. The text model writes answers, summaries, and translations.
             The image reader reads charts, pictures, and scanned pages in PDF and Word files.
           </p>
@@ -55,7 +59,7 @@ export default function SettingsPage() {
         <button
           onClick={checkAI}
           disabled={pinging}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium disabled:opacity-60"
+          className="btn-primary"
         >
           {pinging && <Loader2 className="w-4 h-4 animate-spin" />}
           {pinging ? 'Checking…' : 'Check AI connection'}

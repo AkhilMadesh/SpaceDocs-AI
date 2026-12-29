@@ -73,9 +73,12 @@ export default function TranslationsPage() {
   };
 
   return (
-    <div className="p-8 max-w-4xl">
-      <h1 className="text-2xl font-bold mb-1 display-font">Translations</h1>
-      <p className="text-sm text-muted-foreground mb-8">Translate your documents into 16+ languages</p>
+    <div className="mx-auto max-w-4xl p-8">
+      <div className="mb-8">
+        <p className="mb-1 text-xs font-medium uppercase tracking-widest text-primary">Workspace</p>
+        <h1 className="page-title">Translations</h1>
+        <p className="page-subtitle">Translate your documents into 16 languages.</p>
+      </div>
 
       <div className="glass-card rounded-2xl p-6 mb-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">

@@ -85,6 +85,11 @@ the README.
   - No database migration is needed for image reading.
   - Groq free-tier vision limits apply (qwen 3.8 27B: 10 requests/min,
     100/day, each image counts as 2048 input tokens, 8000 tokens/min).
-- `next.config.js` and `next.config.mjs` still both exist (Phase 5).
+- One Next config file: `next.config.js` (`next.config.mjs` was removed).
+- Netlify uses Node 22 (`netlify.toml` and `package.json` engines) because
+  `pdfjs-dist` 6 needs Node 22.13 or newer.
+- Interface: dark blue theme in `app/globals.css`, shared sidebar with a mobile
+  drawer in `app/dashboard/layout.tsx`, new landing, login, signup, and
+  overview pages.
 - Deploy note: manually deployed Edge Functions must be pasted as one file, so
   do not import shared files from other Edge Function folders.

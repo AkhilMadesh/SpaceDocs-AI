@@ -40,9 +40,12 @@ export default function FavoritesPage() {
   };
 
   return (
-    <div className="p-8 max-w-6xl">
-      <h1 className="text-2xl font-bold mb-1 display-font">Favorites</h1>
-      <p className="text-sm text-muted-foreground mb-8">Your starred documents for quick access</p>
+    <div className="mx-auto max-w-6xl p-8">
+      <div className="mb-8">
+        <p className="mb-1 text-xs font-medium uppercase tracking-widest text-primary">Library</p>
+        <h1 className="page-title">Favorites</h1>
+        <p className="page-subtitle">Your starred documents for quick access.</p>
+      </div>
 
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading...</p>

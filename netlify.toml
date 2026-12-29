@@ -2,5 +2,9 @@
 command = "npx next build"
 publish = ".next"
 
+[build.environment]
+# pdfjs-dist 6 needs Node 22.13 or newer.
+NODE_VERSION = "22"
+
 [[plugins]]
 package = "@netlify/plugin-nextjs"

@@ -182,7 +182,7 @@ SpaceDocs-AI-main/
 
 | Requirement | Version / Notes |
 |---|---|
-| Node.js | 18 or higher |
+| Node.js | 22.13 or higher (Netlify uses Node 22 from `netlify.toml`) |
 | npm | Latest |
 | Git | Any recent version |
 | Supabase project | With `pgvector` extension enabled |

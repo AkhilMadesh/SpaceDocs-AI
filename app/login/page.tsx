@@ -5,7 +5,29 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { SaturnLogo } from '@/components/logo';
 import { supabase } from '@/lib/supabase';
-import { Mail, Lock, Eye, EyeOff, ArrowRight, CircleAlert as AlertCircle, Loader as Loader2 } from 'lucide-react';
+import {
+  Mail, Lock, Eye, EyeOff, ArrowRight, CircleAlert as AlertCircle, Loader as Loader2,
+  MessageSquare, Image as ImageIcon, Languages,
+} from 'lucide-react';
+
+function friendlyError(message: string): string {
+  const text = message.toLowerCase();
+  if (text.includes('invalid login credentials')) return 'The email or password is not correct.';
+  if (text.includes('email not confirmed')) return 'Please confirm your email first. Check your inbox for the link.';
+  if (text.includes('failed to fetch') || text.includes('network')) {
+    return 'Cannot reach the server. Check your internet connection and try again.';
+  }
+  if (text.includes('too many requests') || text.includes('rate limit')) {
+    return 'Too many tries. Wait a minute and try again.';
+  }
+  return message;
+}
+
+const highlights = [
+  { icon: MessageSquare, text: 'Chat with citations and page numbers' },
+  { icon: ImageIcon, text: 'Reads charts, pictures, and scanned pages' },
+  { icon: Languages, text: 'Summaries and translation in 16 languages' },
+];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -41,113 +63,121 @@ export default function LoginPage() {
     setError('');
 
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        setError(error.message);
+      const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
+      if (authError) {
+        setError(friendlyError(authError.message));
         setLoading(false);
         return;
       }
       if (data.user) {
         router.push('/dashboard');
+        router.refresh();
       }
     } catch {
-      setError('An unexpected error occurred. Please try again.');
+      setError('Something went wrong. Please try again.');
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex">
-      <div className="flex-1 flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-sm">
-          <Link href="/" className="flex items-center gap-2.5 mb-10">
+    <div className="flex min-h-screen">
+      <div className="flex flex-1 items-center justify-center px-6 py-12">
+        <div className="w-full max-w-sm animate-fade-in">
+          <Link href="/" className="mb-10 flex items-center gap-2.5">
             <SaturnLogo size={36} />
             <span className="text-lg font-bold display-font">SpaceDocs <span className="gradient-text">AI</span></span>
           </Link>
 
-          <h1 className="text-2xl font-bold mb-1 display-font">Welcome back</h1>
-          <p className="text-sm text-muted-foreground mb-8">Sign in to your account to continue</p>
+          <h1 className="display-font mb-1.5 text-3xl font-bold">Welcome back</h1>
+          <p className="mb-8 text-sm text-muted-foreground">Sign in to open your document workspace.</p>
 
           {error && (
-            <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-sm text-red-400 mb-4 animate-fade-in">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              {error}
+            <div className="mb-5 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400 animate-fade-in">
+              <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+              <span>{error}</span>
             </div>
           )}
 
-          <form className="space-y-4" onSubmit={handleSubmit}>
+          <form className="space-y-4" onSubmit={handleSubmit} noValidate>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Email</label>
+              <label htmlFor="login-email" className="mb-1.5 block text-xs font-medium text-muted-foreground">Email</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
+                  id="login-email"
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => { setEmail(e.target.value); if (emailError) setEmailError(''); if (error) setError(''); }}
                   onBlur={() => setEmailError(validateEmail(email))}
-                  placeholder="you@company.com"
-                  className={`w-full pl-10 pr-4 py-2.5 rounded-lg bg-secondary/50 border text-sm placeholder:text-muted-foreground/50 focus:outline-none transition-colors ${emailError ? 'border-red-500/50 focus:border-red-500' : 'border-border focus:border-primary'}`}
+                  placeholder="you@example.com"
+                  className={`field !pl-10 ${emailError ? '!border-red-500/60' : ''}`}
                 />
               </div>
-              {emailError && <p className="text-xs text-red-400 mt-1.5 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{emailError}</p>}
+              {emailError && <p className="mt-1.5 flex items-center gap-1 text-xs text-red-400"><AlertCircle className="h-3 w-3" />{emailError}</p>}
             </div>
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-medium text-muted-foreground">Password</label>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label htmlFor="login-password" className="text-xs font-medium text-muted-foreground">Password</label>
                 <Link href="/forgot-password" className="text-xs text-primary hover:underline">Forgot password?</Link>
               </div>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
+                  id="login-password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => { setPassword(e.target.value); if (passwordError) setPasswordError(''); if (error) setError(''); }}
                   onBlur={() => setPasswordError(validatePassword(password))}
                   placeholder="••••••••"
-                  className={`w-full pl-10 pr-10 py-2.5 rounded-lg bg-secondary/50 border text-sm placeholder:text-muted-foreground/50 focus:outline-none transition-colors ${passwordError ? 'border-red-500/50 focus:border-red-500' : 'border-border focus:border-primary'}`}
+                  className={`field !pl-10 !pr-10 ${passwordError ? '!border-red-500/60' : ''}`}
                 />
-                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {passwordError && <p className="text-xs text-red-400 mt-1.5 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{passwordError}</p>}
+              {passwordError && <p className="mt-1.5 flex items-center gap-1 text-xs text-red-400"><AlertCircle className="h-3 w-3" />{passwordError}</p>}
             </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-60"
-            >
+            <button type="submit" disabled={loading} className="btn-primary w-full !py-2.5">
               {loading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Signing in...
-                </>
+                <><Loader2 className="h-4 w-4 animate-spin" /> Signing in…</>
               ) : (
-                <>
-                  Sign In
-                  <ArrowRight className="w-4 h-4" />
-                </>
+                <>Sign in <ArrowRight className="h-4 w-4" /></>
               )}
             </button>
           </form>
 
-          <p className="text-center text-xs text-muted-foreground mt-6">
-            Don&apos;t have an account? <Link href="/signup" className="text-primary hover:underline">Sign up</Link>
+          <p className="mt-6 text-center text-xs text-muted-foreground">
+            Do not have an account? <Link href="/signup" className="font-medium text-primary hover:underline">Create one</Link>
           </p>
         </div>
       </div>
 
-      <div className="hidden lg:flex flex-1 space-bg items-center justify-center p-12 relative overflow-hidden">
-        <div className="absolute inset-0 star-bg opacity-20" />
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[100px]" />
+      <div className="relative hidden flex-1 items-center justify-center overflow-hidden border-l border-white/[0.06] space-bg p-12 lg:flex">
+        <div className="pointer-events-none absolute inset-0 grid-bg" />
         <div className="relative z-10 max-w-md">
-          <h2 className="text-3xl font-bold mb-4 leading-tight display-font">The intelligent way to work with documents.</h2>
-          <p className="text-muted-foreground mb-8">Upload, chat, summarize, translate, and analyze your documents with AI-powered precision.</p>
+          <span className="badge mb-5 !px-3 !py-1 !text-xs">
+            Built for students, teams, and researchers
+          </span>
+          <h2 className="display-font mb-4 text-4xl font-bold leading-tight">
+            Read less. <span className="gradient-text">Understand more.</span>
+          </h2>
+          <p className="mb-8 leading-relaxed text-muted-foreground">
+            One workspace for your PDFs, Word files, and notes. Ask questions and get answers tied to the source.
+          </p>
           <div className="space-y-3">
-            {['Document chat with citations', 'Multilingual translation (16+ languages)', 'Smart summaries & key insights', 'Multi-document comparison'].map((feat) => (
-              <div key={feat} className="flex items-center gap-3 glass-card rounded-xl px-4 py-3">
-                <div className="w-2 h-2 rounded-full bg-primary flex-shrink-0" />
-                <span className="text-sm">{feat}</span>
+            {highlights.map((f) => (
+              <div key={f.text} className="glass-card flex items-center gap-3 px-4 py-3.5">
+                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <f.icon className="h-4 w-4" />
+                </div>
+                <span className="text-sm">{f.text}</span>
               </div>
             ))}
           </div>

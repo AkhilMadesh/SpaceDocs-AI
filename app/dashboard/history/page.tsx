@@ -58,9 +58,12 @@ export default function HistoryPage() {
   ];
 
   return (
-    <div className="p-8 max-w-4xl">
-      <h1 className="text-2xl font-bold mb-1 display-font">History</h1>
-      <p className="text-sm text-muted-foreground mb-8">Your recent activity across all features</p>
+    <div className="mx-auto max-w-4xl p-8">
+      <div className="mb-8">
+        <p className="mb-1 text-xs font-medium uppercase tracking-widest text-primary">Library</p>
+        <h1 className="page-title">History</h1>
+        <p className="page-subtitle">Your recent activity across all features.</p>
+      </div>
 
       <div className="flex gap-2 mb-6">
         {tabs.map((t) => (

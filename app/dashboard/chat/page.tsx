@@ -157,10 +157,10 @@ export default function ChatPage() {
 
   return (
     <div className="flex flex-col h-screen">
-      <div className="border-b border-border px-8 py-4 flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold display-font">Chat with Documents</h1>
-          <p className="text-xs text-muted-foreground">Ask questions about your uploaded documents</p>
+      <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] bg-background/60 px-4 py-4 backdrop-blur-xl md:px-8">
+        <div className="min-w-0">
+          <h1 className="display-font truncate text-lg font-bold">Chat with documents</h1>
+          <p className="truncate text-xs text-muted-foreground">Ask questions and get answers with sources</p>
         </div>
         <div className="flex items-center gap-2">
           {messages.length > 0 && (
@@ -209,12 +209,14 @@ export default function ChatPage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-8 py-6">
+      <div className="flex-1 overflow-y-auto px-4 py-6 md:px-8">
         {messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-center">
-            <MessageSquare className="w-12 h-12 text-muted-foreground mb-4" />
-            <h2 className="text-lg font-semibold mb-2 display-font">Start a conversation</h2>
-            <p className="text-sm text-muted-foreground max-w-md">
+          <div className="flex h-full flex-col items-center justify-center text-center">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <MessageSquare className="h-6 w-6" />
+            </div>
+            <h2 className="display-font mb-2 text-xl font-semibold">Start a conversation</h2>
+            <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
               {selectedDoc
                 ? `Ask anything about "${selectedDoc.name}". The AI searches the document and shows the pages it used.`
                 : 'Select a document from the dropdown above, or just ask a general question.'}
@@ -269,8 +271,8 @@ export default function ChatPage() {
         </div>
       )}
 
-      <div className="border-t border-border px-8 py-4">
-        <div className="max-w-3xl mx-auto flex items-center gap-2">
+      <div className="border-t border-white/[0.07] bg-background/60 px-4 py-4 backdrop-blur-xl md:px-8">
+        <div className="mx-auto flex max-w-3xl items-center gap-2">
           <input
             type="text"
             value={input}
@@ -278,13 +280,13 @@ export default function ChatPage() {
             onKeyDown={handleKeyDown}
             placeholder="Ask a question..."
             disabled={loading}
-            className="flex-1 px-4 py-2.5 rounded-lg bg-secondary/50 border border-border text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary transition-colors disabled:opacity-60"
+            className="field flex-1"
           />
           <button
             onClick={handleSend}
             disabled={loading || !input.trim()}
             aria-label="Send message"
-            className="p-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-60"
+            className="p-2.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-60"
           >
             <Send className="w-4 h-4" />
           </button>
