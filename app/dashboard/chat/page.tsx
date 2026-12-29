@@ -156,13 +156,13 @@ export default function ChatPage() {
     messages[messages.length - 1].content === '';
 
   return (
-    <div className="flex flex-col h-screen">
-      <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] bg-background/60 px-4 py-4 backdrop-blur-xl md:px-8">
+    <div className="flex h-[calc(100vh-3.5rem)] flex-col md:h-screen">
+      <div className="flex flex-col gap-3 border-b border-white/[0.07] bg-background/60 px-4 py-4 backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between md:px-8">
         <div className="min-w-0">
-          <h1 className="display-font truncate text-lg font-bold">Chat with documents</h1>
-          <p className="truncate text-xs text-muted-foreground">Ask questions and get answers with sources</p>
+          <h1 className="display-font text-lg font-bold sm:truncate">Chat with documents</h1>
+          <p className="text-xs text-muted-foreground sm:truncate">Ask questions and get answers with sources</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {messages.length > 0 && (
             <button onClick={clearChat} disabled={loading} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors disabled:opacity-60">
               <Trash2 className="w-4 h-4" />Clear
@@ -171,7 +171,7 @@ export default function ChatPage() {
           <div className="relative">
             <button
               onClick={() => setDocDropdown(!docDropdown)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-sm hover:bg-secondary/50 transition-colors"
+              className="flex items-center gap-2 whitespace-nowrap rounded-lg border border-border px-4 py-2 text-sm hover:bg-secondary/50 transition-colors"
             >
               {selectedDoc ? (
                 <><FileText className="w-4 h-4 text-primary" /><span className="max-w-40 truncate">{selectedDoc.name}</span></>
@@ -181,7 +181,7 @@ export default function ChatPage() {
               <ChevronDown className="w-4 h-4 text-muted-foreground" />
             </button>
             {docDropdown && (
-              <div className="absolute right-0 top-full mt-2 w-72 glass-card rounded-xl shadow-xl z-50 max-h-64 overflow-y-auto">
+              <div className="absolute right-0 top-full mt-2 w-64 sm:w-72 glass-card rounded-xl shadow-xl z-50 max-h-64 overflow-y-auto">
                 <button
                   onClick={() => { setSelectedDoc(null); setDocDropdown(false); }}
                   className="w-full text-left px-4 py-3 text-sm hover:bg-secondary/50 transition-colors rounded-t-xl"

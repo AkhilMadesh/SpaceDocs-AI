@@ -52,15 +52,15 @@ export default function LandingPage() {
       <div className="pointer-events-none absolute inset-0 grid-bg" />
 
       <nav className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-        <Link href="/" className="flex items-center gap-2.5">
-          <SaturnLogo size={32} />
-          <span className="text-lg font-bold display-font">SpaceDocs <span className="gradient-text">AI</span></span>
+        <Link href="/" className="flex flex-shrink-0 items-center gap-2 sm:gap-2.5">
+          <SaturnLogo size={30} />
+          <span className="whitespace-nowrap text-base font-bold display-font sm:text-lg">SpaceDocs <span className="gradient-text">AI</span></span>
         </Link>
-        <div className="flex items-center gap-2 sm:gap-4">
-          <Link href="/login" className="px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+        <div className="flex flex-shrink-0 items-center gap-1 sm:gap-4">
+          <Link href="/login" className="hidden px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground sm:block">
             Sign in
           </Link>
-          <Link href="/signup" className="btn-primary !px-4 !py-2 text-sm">
+          <Link href="/signup" className="btn-primary whitespace-nowrap !px-3 !py-2 text-sm sm:!px-4">
             Get started
           </Link>
         </div>
@@ -87,15 +87,15 @@ export default function LandingPage() {
           </Link>
         </div>
 
-        <div className="mx-auto mt-12 grid max-w-2xl grid-cols-3 gap-3 sm:gap-6">
+        <div className="mx-auto mt-12 grid max-w-2xl grid-cols-3 gap-2 sm:gap-6">
           {[
             { value: '4', label: 'File types' },
             { value: '16', label: 'Languages' },
             { value: '8', label: 'Image pages per file' },
           ].map((s) => (
-            <div key={s.label} className="glass-card px-3 py-4">
+            <div key={s.label} className="glass-card flex flex-col justify-center px-2 py-4 sm:px-3">
               <p className="display-font text-2xl font-bold text-foreground sm:text-3xl">{s.value}</p>
-              <p className="mt-1 text-[11px] text-muted-foreground sm:text-xs">{s.label}</p>
+              <p className="mt-1 text-[10px] leading-tight text-muted-foreground sm:text-xs">{s.label}</p>
             </div>
           ))}
         </div>
