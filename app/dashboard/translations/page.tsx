@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { callAI } from '@/lib/api';
+import { Markdown } from '@/components/markdown';
 import { Languages, FileText, ChevronDown, Loader as Loader2, CircleAlert as AlertCircle, Clock } from 'lucide-react';
 
 interface Document {
@@ -34,6 +35,7 @@ export default function TranslationsPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState('');
+  const [notice, setNotice] = useState('');
   const [translations, setTranslations] = useState<Translation[]>([]);
 
   const fetchData = async () => {
@@ -57,10 +59,12 @@ export default function TranslationsPage() {
     setLoading(true);
     setError('');
     setResult('');
+    setNotice('');
 
     try {
       const data = await callAI({ action: 'translate', documentId: selectedDoc.id, targetLanguage: targetLang });
       setResult(data.answer);
+      setNotice(data.notice ?? '');
       await fetchData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An unexpected error occurred');
@@ -137,10 +141,16 @@ export default function TranslationsPage() {
         </div>
       )}
 
+      {notice && (
+        <div className="flex items-start gap-2 px-4 py-3 rounded-xl bg-yellow-500/10 border border-yellow-500/20 text-sm text-yellow-300 mb-4">
+          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />{notice}
+        </div>
+      )}
+
       {result && (
         <div className="glass-card rounded-2xl p-6 mb-6 animate-fade-in">
           <h2 className="text-lg font-semibold mb-3 display-font">Translation Result ({targetLang})</h2>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed">{result}</p>
+          <Markdown>{result}</Markdown>
         </div>
       )}
 

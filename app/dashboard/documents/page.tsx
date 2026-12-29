@@ -2,7 +2,12 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
-import { FileText, Upload, Trash2, Loader as Loader2, Star, FolderOpen, ChevronDown } from 'lucide-react';
+import { ProcessError, downloadDocumentFile, processDocument } from '@/lib/ingest';
+import { MAX_FILE_BYTES, extensionOf, isAcceptedExtension } from '@/lib/extract-text';
+import {
+  FileText, Upload, Trash2, Loader as Loader2, Star, RefreshCw,
+  CircleAlert as AlertCircle, X,
+} from 'lucide-react';
 
 interface Document {
   id: string;
@@ -21,11 +26,43 @@ interface Collection {
   name: string;
 }
 
+interface UploadItem {
+  key: string;
+  fileName: string;
+  status: 'uploading' | 'processing' | 'ready' | 'failed';
+  progress: number;
+  stageText: string;
+  error: string;
+  /** Kept in memory so a failed upload can be retried without picking the file again. */
+  file: File | null;
+  docId: string | null;
+  storagePath: string | null;
+}
+
+interface ExistingDoc {
+  id: string;
+  storage_path: string;
+  name: string;
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  processed: 'Ready',
+  processing: 'Processing',
+  failed: 'Failed',
+  uploaded: 'Not indexed',
+};
+
+function statusClass(status: string): string {
+  if (status === 'processed') return 'text-green-400';
+  if (status === 'failed') return 'text-red-400';
+  return 'text-yellow-400';
+}
+
 export default function DocumentsPage() {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
+  const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [error, setError] = useState('');
 
   const fetchDocuments = useCallback(async () => {
@@ -42,43 +79,143 @@ export default function DocumentsPage() {
 
   useEffect(() => { fetchDocuments(); }, [fetchDocuments]);
 
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    setError('');
+  const updateUpload = (key: string, patch: Partial<UploadItem>) => {
+    setUploads((prev) => prev.map((u) => (u.key === key ? { ...u, ...patch } : u)));
+  };
+
+  const runUpload = async (key: string, file: File | null, existingDoc: ExistingDoc | null) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      updateUpload(key, { status: 'failed', error: 'Please sign in to continue.' });
+      return;
+    }
+    const fileName = file ? file.name : existingDoc?.name;
+    if (!fileName) {
+      updateUpload(key, { status: 'failed', error: 'The file is no longer available. Select it again.' });
+      return;
+    }
+
+    updateUpload(key, { status: 'uploading', progress: 0, error: '', stageText: existingDoc ? 'Downloading file…' : 'Reading document…' });
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setError('Not authenticated'); setUploading(false); return; }
+      // Only the text is read here. If the file is no longer in memory (retry of a
+      // stored document), download it from Storage first.
+      const blob: Blob = file
+        ? file
+        : existingDoc
+          ? await downloadDocumentFile(existingDoc.storage_path)
+          : (() => { throw new ProcessError('The file is no longer available. Select it again.'); })();
 
-      const fileExt = file.name.split('.').pop()?.toLowerCase() ?? '';
-      const fileName = `${user.id}/${Date.now()}-${file.name}`;
-      const { error: storageError } = await supabase.storage.from('documents').upload(fileName, file);
-      if (storageError) { setError(storageError.message); setUploading(false); return; }
-
-      let extractedText = '';
-      if (file.type === 'text/plain' || fileExt === 'txt' || fileExt === 'md') {
-        extractedText = await file.text();
-      }
-
-      const { error: dbError } = await supabase.from('documents').insert({
-        name: file.name,
-        storage_path: fileName,
-        file_type: fileExt,
-        file_size: file.size,
-        extracted_text: extractedText || null,
-        status: extractedText ? 'processed' : 'uploaded',
-        user_id: user.id,
+      await processDocument({
+        file: blob,
+        fileName,
+        userId: user.id,
+        existingDoc: existingDoc ? { id: existingDoc.id, storage_path: existingDoc.storage_path } : undefined,
+        callbacks: {
+          onStage: (stage, percent) => {
+            if (stage === 'extracting') {
+              updateUpload(key, { status: 'uploading', progress: 0, stageText: 'Reading document…' });
+            } else if (stage === 'uploading') {
+              const pct = percent ?? 0;
+              updateUpload(key, { status: 'uploading', progress: pct, stageText: `Uploading… ${pct}%` });
+            } else {
+              updateUpload(key, { status: 'processing', progress: 100, stageText: 'Creating search index…' });
+            }
+          },
+          onDocSaved: (doc) => updateUpload(key, { docId: doc.id, storagePath: doc.storage_path }),
+        },
       });
 
-      if (dbError) { setError(dbError.message); setUploading(false); return; }
+      // Done. Remove the progress row; the document list shows the file as Ready.
+      setUploads((prev) => prev.filter((u) => u.key !== key));
       await fetchDocuments();
-    } catch {
-      setError('Upload failed. Please try again.');
+      return;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Upload failed. Please try again.';
+      const info = err instanceof ProcessError ? err : null;
+      updateUpload(key, {
+        status: 'failed',
+        error: message,
+        ...(info?.docId ? { docId: info.docId } : {}),
+        ...(info?.storagePath ? { storagePath: info.storagePath } : {}),
+      });
+      await fetchDocuments();
     }
-    setUploading(false);
   };
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = e.target.files;
+    if (!fileList || fileList.length === 0) return;
+    const files = Array.from(fileList);
+    e.target.value = '';
+    setError('');
+
+    for (const file of files) {
+      const key = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const ext = extensionOf(file.name);
+
+      let initialError = '';
+      if (!isAcceptedExtension(ext)) initialError = 'Unsupported file type. Upload a PDF, DOCX, TXT, or MD file.';
+      else if (file.size === 0) initialError = 'This file is empty.';
+      else if (file.size > MAX_FILE_BYTES) initialError = 'This file is too large. The limit is 20 MB.';
+
+      setUploads((prev) => [
+        ...prev,
+        {
+          key,
+          fileName: file.name,
+          status: initialError ? 'failed' : 'uploading',
+          progress: 0,
+          stageText: initialError ? '' : 'Reading document…',
+          error: initialError,
+          file,
+          docId: null,
+          storagePath: null,
+        },
+      ]);
+
+      if (initialError) continue;
+      await runUpload(key, file, null);
+    }
+  };
+
+  const retryUpload = async (item: UploadItem) => {
+    const existing = item.docId && item.storagePath
+      ? { id: item.docId, storage_path: item.storagePath, name: item.fileName }
+      : null;
+    setError('');
+    await runUpload(item.key, item.file, existing);
+  };
+
+  const reprocessDocument = async (doc: Document) => {
+    if (!doc.storage_path) {
+      setError('This document has no stored file. Upload it again.');
+      return;
+    }
+    setError('');
+    const key = `doc-${doc.id}-${Date.now()}`;
+    setUploads((prev) => [
+      ...prev,
+      {
+        key,
+        fileName: doc.name,
+        status: 'uploading',
+        progress: 0,
+        stageText: 'Downloading file…',
+        error: '',
+        file: null,
+        docId: doc.id,
+        storagePath: doc.storage_path,
+      },
+    ]);
+    await runUpload(key, null, { id: doc.id, storage_path: doc.storage_path, name: doc.name });
+  };
+
+  const activeDocIds = new Set(
+    uploads
+      .filter((u) => (u.status === 'uploading' || u.status === 'processing') && u.docId)
+      .map((u) => u.docId),
+  );
 
   const handleDelete = async (doc: Document) => {
     setError('');
@@ -96,6 +233,7 @@ export default function DocumentsPage() {
         setError('Could not delete the document. Please try again.');
         return;
       }
+      setUploads((prev) => prev.filter((u) => u.docId !== doc.id));
       await fetchDocuments();
     } catch {
       setError('Could not delete the document. Please try again.');
@@ -128,15 +266,57 @@ export default function DocumentsPage() {
       )}
 
       <div className="glass-card rounded-2xl p-6 mb-6">
-        <label className="flex flex-col items-center justify-center gap-3 cursor-pointer border-2 border-dashed border-border rounded-xl py-12 hover:border-primary/50 transition-colors">
-          {uploading ? (
-            <><Loader2 className="w-8 h-8 text-primary animate-spin" /><span className="text-sm text-muted-foreground">Uploading...</span></>
-          ) : (
-            <><Upload className="w-8 h-8 text-muted-foreground" /><span className="text-sm text-muted-foreground">Click to upload a document (PDF, TXT, MD)</span></>
-          )}
-          <input type="file" className="hidden" onChange={handleUpload} accept=".pdf,.txt,.md,.doc,.docx" disabled={uploading} />
+        <label className="flex flex-col items-center justify-center gap-3 cursor-pointer border-2 border-dashed border-border rounded-xl py-12 px-4 text-center hover:border-primary/50 transition-colors">
+          <Upload className="w-8 h-8 text-muted-foreground" />
+          <span className="text-sm text-muted-foreground">Click to upload documents (PDF, DOCX, TXT, MD)</span>
+          <span className="text-xs text-muted-foreground/80">Up to 20 MB per file. You can select more than one file. Scanned PDFs have no text and cannot be read.</span>
+          <input type="file" className="hidden" onChange={handleUpload} accept=".pdf,.docx,.txt,.md" multiple />
         </label>
       </div>
+
+      {uploads.length > 0 && (
+        <div className="space-y-2 mb-6">
+          {uploads.map((u) => (
+            <div key={u.key} className="glass-card rounded-xl px-4 py-3">
+              <div className="flex items-center gap-3">
+                {u.status === 'failed' ? (
+                  <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
+                ) : (
+                  <Loader2 className="w-4 h-4 text-primary animate-spin flex-shrink-0" />
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{u.fileName}</p>
+                  <p className={`text-xs ${u.status === 'failed' ? 'text-red-400' : 'text-muted-foreground'}`}>
+                    {u.status === 'failed' ? u.error : u.stageText}
+                  </p>
+                </div>
+                {u.status === 'failed' && (
+                  <>
+                    <button
+                      onClick={() => retryUpload(u)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs hover:bg-primary/20 transition-colors"
+                    >
+                      <RefreshCw className="w-3 h-3" />Retry
+                    </button>
+                    <button
+                      onClick={() => setUploads((prev) => prev.filter((x) => x.key !== u.key))}
+                      aria-label="Dismiss"
+                      className="text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
+              </div>
+              {u.status !== 'failed' && (
+                <div className="mt-2 h-1.5 rounded-full bg-secondary overflow-hidden">
+                  <div className="h-full bg-primary transition-all" style={{ width: `${u.progress}%` }} />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading...</p>
@@ -149,8 +329,20 @@ export default function DocumentsPage() {
               <FileText className="w-5 h-5 text-muted-foreground flex-shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">{doc.name}</p>
-                <p className="text-xs text-muted-foreground">{formatSize(doc.file_size)} · <span className={doc.status === 'processed' ? 'text-green-400' : 'text-yellow-400'}>{doc.status}</span></p>
+                <p className="text-xs text-muted-foreground">
+                  {formatSize(doc.file_size)} · <span className={statusClass(doc.status)}>{STATUS_LABELS[doc.status] ?? doc.status}</span>
+                </p>
               </div>
+              {doc.status !== 'processed' && doc.storage_path && !activeDocIds.has(doc.id) && (
+                <button
+                  onClick={() => reprocessDocument(doc)}
+                  title="Process this document again"
+                  aria-label="Process this document again"
+                  className="text-muted-foreground hover:text-primary transition-colors"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                </button>
+              )}
               {collections.length > 0 && (
                 <select
                   value={doc.collection_id ?? ''}

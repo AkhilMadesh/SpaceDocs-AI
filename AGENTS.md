@@ -50,11 +50,23 @@ the README.
 - Confirm the document belongs to the caller.
 - Validate all input. Limit CORS to the site and localhost.
 
-## Current known state (as of the start of the hardening work)
+## Current known state (after Phase 2)
 
-- `chat-with-docs` has no user check and uses the service role key.
-- `backfill-text` processes every user's documents with no auth check.
-- `lib/api.ts` falls back to the anon key when there is no session.
-- No migration creates the `documents` table or the `documents` storage bucket.
-- `lib/extract-text.ts` is mentioned in the README but does not exist.
-- Both `next.config.js` and `next.config.mjs` exist.
+- Phase 1 (security) is done: JWT check and validation in Edge Functions, RLS,
+  base + security migrations, `backfill-text` removed.
+- Phase 2 (core features) is done in code:
+  - Text extraction runs in the browser (`lib/extract-text.ts`): PDF with
+    `pdfjs-dist` (worker at `public/pdf.worker.min.mjs`), DOCX with `mammoth`,
+    TXT/MD plain read. Scanned PDFs get a clear error. `.doc` is not supported.
+  - Chunks have page numbers (PDF only) and overlap. The new `embed-chunks`
+    Edge Function makes `gte-small` embeddings (384 dims) and stores chunks.
+    It is a single self-contained file because it is deployed from the dashboard.
+  - `chat-with-docs` uses `match_chunks` for retrieval, falls back to full
+    text, streams chat over SSE, returns page citations, and uses
+    `GROQ_MODEL` (default `openai/gpt-oss-120b`).
+  - Summaries and translations go section by section (4500 chars x 3 sections)
+    and return a `notice` when the end of a long document is left out.
+  - Chat "Clear" deletes `chat_history` rows after a confirm.
+- `next.config.js` and `next.config.mjs` still both exist (Phase 5).
+- Deploy note: manually deployed Edge Functions must be pasted as one file, so
+  do not import shared files from other Edge Function folders.
