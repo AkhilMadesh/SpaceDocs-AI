@@ -38,3 +38,7 @@ next-env.d.ts
 # Local deploy keys (never commit)
 deploy-keys.txt
 .env.deploy
+
+# Local CLI state
+.netlify/
+supabase/.temp/
