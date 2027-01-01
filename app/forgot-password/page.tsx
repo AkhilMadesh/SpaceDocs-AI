@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { SaturnLogo } from '@/components/logo';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { supabase } from '@/lib/supabase';
 import { Mail, ArrowRight, CircleAlert as AlertCircle, Loader as Loader2, CheckCircle } from 'lucide-react';
 
@@ -29,7 +30,10 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-6 py-12">
+    <div className="relative flex min-h-screen items-center justify-center px-6 py-12">
+      <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
+        <ThemeToggle />
+      </div>
       <div className="w-full max-w-sm animate-fade-in">
         <Link href="/" className="mb-10 flex items-center justify-center gap-2.5">
           <SaturnLogo size={36} />

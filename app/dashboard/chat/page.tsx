@@ -157,7 +157,7 @@ export default function ChatPage() {
 
   return (
     <div className="flex h-[calc(100vh-3.5rem)] flex-col md:h-screen">
-      <div className="flex flex-col gap-3 border-b border-white/[0.07] bg-background/60 px-4 py-4 backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between md:px-8">
+      <div className="flex flex-col gap-3 border-b border-tint/[0.07] bg-background/60 px-4 py-4 backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between md:px-8">
         <div className="min-w-0">
           <h1 className="display-font text-lg font-bold sm:truncate">Chat with documents</h1>
           <p className="text-xs text-muted-foreground sm:truncate">Ask questions and get answers with sources</p>
@@ -271,7 +271,7 @@ export default function ChatPage() {
         </div>
       )}
 
-      <div className="border-t border-white/[0.07] bg-background/60 px-4 py-4 backdrop-blur-xl md:px-8">
+      <div className="border-t border-tint/[0.07] bg-background/60 px-4 py-4 backdrop-blur-xl md:px-8">
         <div className="mx-auto flex max-w-3xl items-center gap-2">
           <input
             type="text"

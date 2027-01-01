@@ -130,7 +130,7 @@ export default function DashboardOverview() {
           {loading ? (
             <div className="space-y-2">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-14 animate-pulse rounded-xl bg-white/[0.04]" />
+                <div key={i} className="h-14 animate-pulse rounded-xl bg-tint/[0.05]" />
               ))}
             </div>
           ) : stats.recent.length === 0 ? (
@@ -150,7 +150,7 @@ export default function DashboardOverview() {
                 <Link
                   key={doc.id}
                   href={`/dashboard/chat?doc=${doc.id}`}
-                  className="flex items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-white/[0.05]"
+                  className="flex items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-tint/[0.05]"
                 >
                   <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                     <FileText className="h-4 w-4" />
@@ -186,7 +186,7 @@ export default function DashboardOverview() {
                 <Link
                   key={a.href}
                   href={a.href}
-                  className="flex items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:border-white/[0.08] hover:bg-white/[0.05] hover:text-foreground"
+                  className="flex items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:border-tint/[0.09] hover:bg-tint/[0.05] hover:text-foreground"
                 >
                   <a.icon className="h-4 w-4 text-primary" />
                   {a.label}

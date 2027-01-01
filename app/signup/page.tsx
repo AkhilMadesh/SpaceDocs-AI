@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { SaturnLogo } from '@/components/logo';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { supabase } from '@/lib/supabase';
 import {
   Mail, Lock, Eye, EyeOff, ArrowRight, CircleAlert as AlertCircle, Loader as Loader2, User,
@@ -70,7 +71,10 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-screen">
+    <div className="relative flex min-h-screen">
+      <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
+        <ThemeToggle />
+      </div>
       <div className="flex flex-1 items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm animate-fade-in">
           <Link href="/" className="mb-10 flex items-center gap-2.5">
@@ -146,7 +150,7 @@ export default function SignupPage() {
         </div>
       </div>
 
-      <div className="relative hidden flex-1 items-center justify-center overflow-hidden border-l border-white/[0.06] space-bg p-12 lg:flex">
+      <div className="relative hidden flex-1 items-center justify-center overflow-hidden border-l border-tint/[0.07] space-bg p-12 lg:flex">
         <div className="pointer-events-none absolute inset-0 grid-bg" />
         <div className="relative z-10 max-w-md">
           <span className="badge mb-5 !px-3 !py-1 !text-xs">Your private document workspace</span>

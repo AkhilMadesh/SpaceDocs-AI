@@ -3,13 +3,20 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { pingAI, type PingResult } from '@/lib/api';
-import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Loader2, CheckCircle2, AlertCircle, Sun, Moon } from 'lucide-react';
+import { useTheme, type Theme } from '@/components/theme-toggle';
 
 export default function SettingsPage() {
   const [email, setEmail] = useState('');
   const [pinging, setPinging] = useState(false);
   const [ping, setPing] = useState<PingResult | null>(null);
   const [pingError, setPingError] = useState('');
+  const { theme, setTheme } = useTheme();
+
+  const themeOptions: Array<{ id: Theme; label: string; hint: string; icon: typeof Sun; swatch: string }> = [
+    { id: 'dark', label: 'Dark mode', hint: 'Deep space colors', icon: Moon, swatch: 'theme-swatch-dark' },
+    { id: 'light', label: 'Light mode', hint: 'Clean and bright', icon: Sun, swatch: 'theme-swatch-light' },
+  ];
 
   useEffect(() => {
     (async () => {
@@ -44,6 +51,35 @@ export default function SettingsPage() {
         <div>
           <label className="mb-1.5 block text-xs font-medium text-muted-foreground">Email</label>
           <input type="email" value={email} disabled className="field opacity-70" />
+        </div>
+      </div>
+
+      <div className="glass-card mb-6 space-y-4 p-6">
+        <div>
+          <h2 className="display-font text-base font-semibold">Appearance</h2>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            Choose a light or dark look. The app saves your choice on this device.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {themeOptions.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setTheme(opt.id)}
+              aria-pressed={theme === opt.id}
+              className="theme-option"
+            >
+              <span className={`theme-swatch ${opt.swatch}`} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5 font-medium">
+                  <opt.icon className="h-3.5 w-3.5" />{opt.label}
+                </span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">{opt.hint}</span>
+              </span>
+              {theme === opt.id && <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-primary" />}
+            </button>
+          ))}
         </div>
       </div>
 

@@ -29,6 +29,9 @@ const config: Config = {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
+        tint: "hsl(var(--tint) / <alpha-value>)",
+        ink: "hsl(var(--ink) / <alpha-value>)",
+        drawer: "hsl(var(--drawer))",
       },
       borderRadius: {
         lg: "var(--radius)",

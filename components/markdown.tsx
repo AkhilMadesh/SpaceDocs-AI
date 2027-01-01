@@ -21,10 +21,10 @@ const components: Components = {
     </a>
   ),
   code: ({ className, children }) => (
-    <code className={`${className ?? ''} px-1 py-0.5 rounded bg-black/30 font-mono text-xs`}>{children}</code>
+    <code className={`${className ?? ''} px-1 py-0.5 rounded bg-ink/30 font-mono text-xs`}>{children}</code>
   ),
   pre: ({ children }) => (
-    <pre className="mb-2 p-3 rounded-lg bg-black/30 overflow-x-auto text-xs leading-relaxed">{children}</pre>
+    <pre className="mb-2 p-3 rounded-lg bg-ink/30 overflow-x-auto text-xs leading-relaxed">{children}</pre>
   ),
   blockquote: ({ children }) => (
     <blockquote className="mb-2 pl-3 border-l-2 border-border text-muted-foreground">{children}</blockquote>

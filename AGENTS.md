@@ -91,5 +91,19 @@ the README.
 - Interface: dark blue theme in `app/globals.css`, shared sidebar with a mobile
   drawer in `app/dashboard/layout.tsx`, new landing, login, signup, and
   overview pages.
+- Theme and effects:
+  - Theme is `data-theme="dark"` or `"light"` on `<html>`. The default follows
+    the system setting. The choice is saved in `localStorage` as
+    `spacedocs-theme`. `components/theme-toggle.tsx` holds the helpers and the
+    `ThemeToggle` switch (landing, login, signup, forgot-password, dashboard
+    sidebar and mobile bar). Settings has an Appearance card.
+  - Colors use the CSS tokens `tint`, `ink`, and `drawer` (see
+    `tailwind.config.ts`). Use these tokens instead of `white/..` or `black/..`
+    so both themes work.
+  - `components/space-background.tsx` is one fixed canvas in the root layout
+    (`-z-10`). It draws nebulas, stars, meteors, and a planet. It follows the
+    theme and turns off motion for `prefers-reduced-motion`.
+  - `.glass-card`, `.btn`, `.btn-primary`, and `.btn-secondary` in
+    `app/globals.css` give the glossy look.
 - Deploy note: manually deployed Edge Functions must be pasted as one file, so
   do not import shared files from other Edge Function folders.

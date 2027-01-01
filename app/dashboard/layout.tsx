@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { SaturnLogo } from '@/components/logo';
+import { ThemeToggle } from '@/components/theme-toggle';
 import {
   FileText, MessageSquare, Settings, LogOut, LayoutDashboard, History, Star,
   BarChart3, FolderOpen, Languages, FileBarChart, Menu, X,
@@ -82,18 +83,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const sidebar = (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center justify-between border-b border-white/[0.07] px-5">
+      <div className="flex h-16 items-center justify-between border-b border-tint/[0.07] px-5">
         <Link href="/dashboard" className="flex items-center gap-2.5">
           <SaturnLogo size={28} />
           <span className="text-base font-bold display-font">SpaceDocs <span className="gradient-text">AI</span></span>
         </Link>
-        <button
-          onClick={() => setMenuOpen(false)}
-          className="rounded-lg p-1.5 text-muted-foreground hover:bg-white/[0.06] hover:text-foreground md:hidden"
-          aria-label="Close menu"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <button
+            onClick={() => setMenuOpen(false)}
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-tint/[0.06] hover:text-foreground md:hidden"
+            aria-label="Close menu"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-5">
@@ -112,7 +116,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     className={`group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
                       active
                         ? 'bg-primary/10 font-medium text-primary'
-                        : 'text-muted-foreground hover:bg-white/[0.05] hover:text-foreground'
+                        : 'text-muted-foreground hover:bg-tint/[0.05] hover:text-foreground'
                     }`}
                   >
                     {active && <span className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-primary" />}
@@ -126,7 +130,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         ))}
       </nav>
 
-      <div className="border-t border-white/[0.07] p-3">
+      <div className="border-t border-tint/[0.07] p-3">
         <div className="flex items-center gap-3 rounded-xl px-2 py-2">
           <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-indigo-500 text-xs font-bold text-slate-950">
             {(email || 'U').charAt(0).toUpperCase()}
@@ -139,7 +143,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             onClick={handleSignOut}
             title="Sign out"
             aria-label="Sign out"
-            className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
+            className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-tint/[0.06] hover:text-foreground"
           >
             <LogOut className="h-4 w-4" />
           </button>
@@ -149,20 +153,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   );
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="relative min-h-screen">
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/[0.07] bg-background/80 px-4 backdrop-blur-xl md:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-tint/[0.07] bg-background/80 px-4 backdrop-blur-xl md:hidden">
         <Link href="/dashboard" className="flex items-center gap-2">
           <SaturnLogo size={24} />
           <span className="text-sm font-bold display-font">SpaceDocs <span className="gradient-text">AI</span></span>
         </Link>
-        <button
-          onClick={() => setMenuOpen(true)}
-          className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
-          aria-label="Open menu"
-        >
-          <Menu className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <button
+            onClick={() => setMenuOpen(true)}
+            className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-tint/[0.06] hover:text-foreground"
+            aria-label="Open menu"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+        </div>
       </header>
 
       {/* Mobile drawer */}
@@ -172,14 +179,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setMenuOpen(false)}
           />
-          <aside className="absolute left-0 top-0 h-full w-72 border-r border-white/[0.08] bg-[hsl(224_50%_7%)] shadow-2xl animate-fade-in">
+          <aside className="absolute left-0 top-0 h-full w-72 border-r border-tint/[0.08] bg-drawer shadow-2xl animate-fade-in">
             {sidebar}
           </aside>
         </div>
       )}
 
       <div className="flex">
-        <aside className="sticky top-0 hidden h-screen w-64 flex-shrink-0 border-r border-white/[0.07] bg-white/[0.015] md:block">
+        <aside className="sticky top-0 hidden h-screen w-64 flex-shrink-0 border-r border-tint/[0.07] bg-tint/[0.015] md:block">
           {sidebar}
         </aside>
         <main className="app-main min-w-0 flex-1 overflow-y-auto">{children}</main>

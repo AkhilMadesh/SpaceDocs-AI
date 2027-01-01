@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { SaturnLogo } from '@/components/logo';
+import { ThemeToggle } from '@/components/theme-toggle';
 import {
   ArrowRight, FileText, MessageSquare, Languages, BarChart3, Image as ImageIcon,
   Sparkles, ShieldCheck, Upload, CheckCircle2,
@@ -56,7 +57,8 @@ export default function LandingPage() {
           <SaturnLogo size={30} />
           <span className="whitespace-nowrap text-base font-bold display-font sm:text-lg">SpaceDocs <span className="gradient-text">AI</span></span>
         </Link>
-        <div className="flex flex-shrink-0 items-center gap-1 sm:gap-4">
+        <div className="flex flex-shrink-0 items-center gap-2 sm:gap-3">
+          <ThemeToggle />
           <Link href="/login" className="hidden px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground sm:block">
             Sign in
           </Link>
@@ -123,8 +125,8 @@ export default function LandingPage() {
           </div>
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             {steps.map((s, i) => (
-              <div key={s.title} className="relative rounded-2xl border border-white/[0.06] bg-black/20 p-6">
-                <span className="display-font absolute right-5 top-5 text-3xl font-bold text-white/[0.06]">
+              <div key={s.title} className="relative rounded-2xl border border-tint/[0.07] bg-ink/20 p-6">
+                <span className="display-font absolute right-5 top-5 text-3xl font-bold text-tint/[0.06]">
                   {i + 1}
                 </span>
                 <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -152,7 +154,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <footer className="relative z-10 border-t border-white/[0.06] px-6 py-8">
+      <footer className="relative z-10 border-t border-tint/[0.07] px-6 py-8">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 text-xs text-muted-foreground sm:flex-row">
           <div className="flex items-center gap-2">
             <SaturnLogo size={20} />
