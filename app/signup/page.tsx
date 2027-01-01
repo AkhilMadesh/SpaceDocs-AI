@@ -6,22 +6,13 @@ import { useRouter } from 'next/navigation';
 import { SaturnLogo } from '@/components/logo';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { supabase } from '@/lib/supabase';
+import { friendlyError } from '@/lib/errors';
+import { validateEmail, validatePassword } from '@/lib/validation';
+import { GoogleButton } from '@/components/google-button';
 import {
   Mail, Lock, Eye, EyeOff, ArrowRight, CircleAlert as AlertCircle, Loader as Loader2, User,
   MessageSquare, Image as ImageIcon, Languages,
 } from 'lucide-react';
-
-function friendlyError(message: string): string {
-  const text = message.toLowerCase();
-  if (text.includes('already registered') || text.includes('already exists')) {
-    return 'This email is already registered. Try to sign in instead.';
-  }
-  if (text.includes('password')) return 'The password is too weak. Use at least 6 characters.';
-  if (text.includes('failed to fetch') || text.includes('network')) {
-    return 'Cannot reach the server. Check your internet connection and try again.';
-  }
-  return message;
-}
 
 const highlights = [
   { icon: MessageSquare, text: 'Chat with citations and page numbers' },
@@ -41,8 +32,10 @@ export default function SignupPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) { setError('Please fill in all fields.'); return; }
-    if (password.length < 6) { setError('Password must be at least 6 characters.'); return; }
+    const emailError = validateEmail(email);
+    if (emailError) { setError(emailError); return; }
+    const passwordError = validatePassword(password);
+    if (passwordError) { setError(passwordError); return; }
 
     setLoading(true);
     setError('');
@@ -51,7 +44,10 @@ export default function SignupPage() {
       const { data, error: authError } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { full_name: name } },
+        options: {
+          data: { full_name: name },
+          emailRedirectTo: `${window.location.origin}/auth/confirm?next=/dashboard`,
+        },
       });
       if (authError) { setError(friendlyError(authError.message)); setLoading(false); return; }
       if (data.user && !data.session) {
@@ -75,7 +71,7 @@ export default function SignupPage() {
       <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
         <ThemeToggle />
       </div>
-      <div className="flex flex-1 items-center justify-center px-6 py-12">
+      <div id="main-content" className="flex flex-1 items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm animate-fade-in">
           <Link href="/" className="mb-10 flex items-center gap-2.5">
             <SaturnLogo size={36} />
@@ -100,11 +96,13 @@ export default function SignupPage() {
               <p className="mb-8 text-sm text-muted-foreground">Start reading documents the smart way. It is free.</p>
 
               {error && (
-                <div className="mb-5 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400 animate-fade-in">
+                <div role="alert" className="mb-5 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400 animate-fade-in">
                   <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
+
+              <GoogleButton onError={setError} />
 
               <form className="space-y-4" onSubmit={handleSubmit} noValidate>
                 <div>

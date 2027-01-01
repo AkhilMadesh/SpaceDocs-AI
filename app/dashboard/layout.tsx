@@ -113,6 +113,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <Link
                     key={item.href}
                     href={item.href}
+                    aria-current={active ? 'page' : undefined}
                     className={`group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
                       active
                         ? 'bg-primary/10 font-medium text-primary'
@@ -179,7 +180,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setMenuOpen(false)}
           />
-          <aside className="absolute left-0 top-0 h-full w-72 border-r border-tint/[0.08] bg-drawer shadow-2xl animate-fade-in">
+          <aside aria-label="Main menu" className="absolute left-0 top-0 h-full w-72 border-r border-tint/[0.08] bg-drawer shadow-2xl animate-fade-in">
             {sidebar}
           </aside>
         </div>
@@ -189,7 +190,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <aside className="sticky top-0 hidden h-screen w-64 flex-shrink-0 border-r border-tint/[0.07] bg-tint/[0.015] md:block">
           {sidebar}
         </aside>
-        <main className="app-main min-w-0 flex-1 overflow-y-auto">{children}</main>
+        <main id="main-content" className="app-main min-w-0 flex-1 overflow-y-auto">{children}</main>
       </div>
     </div>
   );

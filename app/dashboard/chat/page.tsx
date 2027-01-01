@@ -5,7 +5,11 @@ import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { streamChat, sanitizeCitations, type Citation } from '@/lib/api';
 import { Markdown } from '@/components/markdown';
-import { MessageSquare, Send, Loader as Loader2, FileText, ChevronDown, CircleAlert as AlertCircle, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/ui/modal';
+import { useToast } from '@/components/ui/toast';
+import { PageTitle } from '@/components/page-title';
+import { MessageSquare, Send, Loader as Loader2, FileText, CircleAlert as AlertCircle, Trash2 } from 'lucide-react';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -21,14 +25,17 @@ interface Document {
 
 export default function ChatPage() {
   const searchParams = useSearchParams();
+  const { toast } = useToast();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [documents, setDocuments] = useState<Document[]>([]);
-  const [selectedDoc, setSelectedDoc] = useState<Document | null>(null);
-  const [docDropdown, setDocDropdown] = useState(false);
+  const [selectedDocId, setSelectedDocId] = useState('');
+  const [clearOpen, setClearOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const selectedDoc = documents.find((d) => d.id === selectedDocId) ?? null;
 
   const fetchDocuments = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -39,7 +46,7 @@ export default function ChatPage() {
     const docParam = searchParams.get('doc');
     if (docParam && data) {
       const doc = data.find((d) => d.id === docParam);
-      if (doc) setSelectedDoc(doc);
+      if (doc) setSelectedDocId(doc.id);
     }
   }, [searchParams]);
 
@@ -111,7 +118,7 @@ export default function ChatPage() {
         return next;
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'An unexpected error occurred';
+      const msg = err instanceof Error ? err.message : 'An unexpected error occurred.';
       setError(msg);
       setMessages((prev) => {
         const next = [...prev];
@@ -131,8 +138,6 @@ export default function ChatPage() {
   };
 
   const clearChat = async () => {
-    const confirmed = window.confirm('Delete all messages in this chat? This cannot be undone.');
-    if (!confirmed) return;
     setError('');
 
     const { data: { user } } = await supabase.auth.getUser();
@@ -144,9 +149,12 @@ export default function ChatPage() {
 
     if (deleteError) {
       setError('Could not clear the chat. Please try again.');
+      setClearOpen(false);
       return;
     }
     setMessages([]);
+    setClearOpen(false);
+    toast('Chat history is deleted.');
   };
 
   const waiting =
@@ -157,6 +165,7 @@ export default function ChatPage() {
 
   return (
     <div className="flex h-[calc(100vh-3.5rem)] flex-col md:h-screen">
+      <PageTitle title="Chat" />
       <div className="flex flex-col gap-3 border-b border-tint/[0.07] bg-background/60 px-4 py-4 backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between md:px-8">
         <div className="min-w-0">
           <h1 className="display-font text-lg font-bold sm:truncate">Chat with documents</h1>
@@ -164,47 +173,29 @@ export default function ChatPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {messages.length > 0 && (
-            <button onClick={clearChat} disabled={loading} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors disabled:opacity-60">
+            <button
+              onClick={() => setClearOpen(true)}
+              disabled={loading}
+              className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground disabled:opacity-60"
+            >
               <Trash2 className="w-4 h-4" />Clear
             </button>
           )}
-          <div className="relative">
-            <button
-              onClick={() => setDocDropdown(!docDropdown)}
-              className="flex items-center gap-2 whitespace-nowrap rounded-lg border border-border px-4 py-2 text-sm hover:bg-secondary/50 transition-colors"
+          <div className="min-w-0">
+            <label htmlFor="chat-document" className="sr-only">Document for chat</label>
+            <select
+              id="chat-document"
+              value={selectedDocId}
+              onChange={(e) => setSelectedDocId(e.target.value)}
+              className="max-w-full rounded-lg border border-border bg-ink/20 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none sm:max-w-64"
             >
-              {selectedDoc ? (
-                <><FileText className="w-4 h-4 text-primary" /><span className="max-w-40 truncate">{selectedDoc.name}</span></>
-              ) : (
-                <><FileText className="w-4 h-4 text-muted-foreground" /><span>Select a document</span></>
-              )}
-              <ChevronDown className="w-4 h-4 text-muted-foreground" />
-            </button>
-            {docDropdown && (
-              <div className="absolute right-0 top-full mt-2 w-64 sm:w-72 glass-card rounded-xl shadow-xl z-50 max-h-64 overflow-y-auto">
-                <button
-                  onClick={() => { setSelectedDoc(null); setDocDropdown(false); }}
-                  className="w-full text-left px-4 py-3 text-sm hover:bg-secondary/50 transition-colors rounded-t-xl"
-                >
-                  No document (general chat)
-                </button>
-                {documents.length === 0 ? (
-                  <div className="px-4 py-3 text-sm text-muted-foreground">No documents uploaded yet</div>
-                ) : (
-                  documents.map((doc) => (
-                    <button
-                      key={doc.id}
-                      onClick={() => { setSelectedDoc(doc); setDocDropdown(false); }}
-                      className="w-full text-left px-4 py-3 text-sm hover:bg-secondary/50 transition-colors flex items-center gap-2"
-                    >
-                      <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                      <span className="truncate">{doc.name}</span>
-                      {doc.status !== 'processed' && <span className="text-xs text-yellow-400 ml-auto">{doc.status === 'failed' ? 'failed' : 'not indexed'}</span>}
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
+              <option value="">No document (general chat)</option>
+              {documents.map((doc) => (
+                <option key={doc.id} value={doc.id}>
+                  {doc.name}{doc.status !== 'processed' ? ' (not indexed)' : ''}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </div>
@@ -219,27 +210,28 @@ export default function ChatPage() {
             <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
               {selectedDoc
                 ? `Ask anything about "${selectedDoc.name}". The AI searches the document and shows the pages it used.`
-                : 'Select a document from the dropdown above, or just ask a general question.'}
+                : 'Select a document from the list above, or just ask a general question.'}
             </p>
           </div>
         ) : (
-          <div className="max-w-3xl mx-auto space-y-4">
+          <div className="mx-auto max-w-3xl space-y-4" role="log" aria-live="polite" aria-label="Chat messages">
             {messages.map((msg, i) => {
               if (msg.role === 'assistant' && !msg.content) return null;
               return (
                 <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                  <div className="sr-only">{msg.role === 'user' ? 'You said:' : 'AI said:'}</div>
                   {msg.role === 'user' ? (
-                    <div className="max-w-[80%] px-4 py-3 rounded-2xl text-sm bg-primary text-primary-foreground">
+                    <div className="max-w-[85%] rounded-2xl bg-primary px-4 py-3 text-sm text-primary-foreground sm:max-w-[80%]">
                       <p className="whitespace-pre-wrap">{msg.content}</p>
                     </div>
                   ) : (
-                    <div className="max-w-[85%] px-4 py-3 rounded-2xl glass-card">
+                    <div className="max-w-[92%] rounded-2xl p-4 glass-card sm:max-w-[85%]">
                       <Markdown>{msg.content}</Markdown>
                       {msg.citations && msg.citations.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1.5 mt-2 pt-2 border-t border-white/10">
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-tint/[0.08] pt-2">
                           <span className="text-[11px] text-muted-foreground">Sources:</span>
                           {msg.citations.map((c, ci) => (
-                            <span key={ci} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-secondary/70 border border-border text-[11px] text-muted-foreground">
+                            <span key={ci} className="inline-flex items-center gap-1 rounded-md border border-border bg-secondary/70 px-2 py-0.5 text-[11px] text-muted-foreground">
                               <FileText className="w-3 h-3" />
                               {c.documentName}{c.pageNumber != null ? ` · page ${c.pageNumber}` : ''}
                             </span>
@@ -253,8 +245,9 @@ export default function ChatPage() {
             })}
             {waiting && (
               <div className="flex justify-start">
-                <div className="glass-card px-4 py-3 rounded-2xl">
-                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                <div className="rounded-2xl px-4 py-3 glass-card">
+                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  <span className="sr-only">The AI is writing an answer</span>
                 </div>
               </div>
             )}
@@ -264,8 +257,8 @@ export default function ChatPage() {
       </div>
 
       {error && (
-        <div className="px-8 pb-2">
-          <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-400 max-w-3xl mx-auto">
+        <div className="px-4 pb-2 md:px-8" role="alert">
+          <div className="mx-auto flex max-w-3xl items-center gap-2 rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-2 text-xs text-red-400">
             <AlertCircle className="w-3 h-3 flex-shrink-0" />{error}
           </div>
         </div>
@@ -273,7 +266,9 @@ export default function ChatPage() {
 
       <div className="border-t border-tint/[0.07] bg-background/60 px-4 py-4 backdrop-blur-xl md:px-8">
         <div className="mx-auto flex max-w-3xl items-center gap-2">
+          <label htmlFor="chat-input" className="sr-only">Ask a question</label>
           <input
+            id="chat-input"
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -286,12 +281,26 @@ export default function ChatPage() {
             onClick={handleSend}
             disabled={loading || !input.trim()}
             aria-label="Send message"
-            className="p-2.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-60"
+            className="rounded-xl bg-primary p-2.5 text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
           >
             <Send className="w-4 h-4" />
           </button>
         </div>
       </div>
+
+      <Modal
+        open={clearOpen}
+        onClose={() => setClearOpen(false)}
+        title="Clear this chat?"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setClearOpen(false)}>Cancel</Button>
+            <Button variant="danger" onClick={clearChat}>Delete messages</Button>
+          </>
+        }
+      >
+        <p>This deletes the chat history for this conversation. This cannot be undone.</p>
+      </Modal>
     </div>
   );
 }

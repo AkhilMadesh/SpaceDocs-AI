@@ -68,7 +68,7 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      <section className="relative z-10 mx-auto max-w-4xl px-6 pb-16 pt-16 text-center sm:pt-24">
+      <section id="main-content" className="relative z-10 mx-auto max-w-4xl px-6 pb-16 pt-16 text-center sm:pt-24">
         <span className="badge mx-auto mb-6 !px-3 !py-1 !text-xs">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
           AI document workspace
@@ -160,6 +160,10 @@ export default function LandingPage() {
             <SaturnLogo size={20} />
             <span>SpaceDocs AI</span>
           </div>
+          <nav aria-label="Legal" className="flex items-center gap-4">
+            <Link href="/privacy" className="hover:text-foreground">Privacy policy</Link>
+            <Link href="/terms" className="hover:text-foreground">Terms of use</Link>
+          </nav>
           <span>Built for students, teams, and researchers.</span>
         </div>
       </footer>

@@ -3,10 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { PageTitle } from '@/components/page-title';
 import {
   FileText, MessageSquare, Clock, FileBarChart, Languages, Star, Upload, ArrowRight,
-  Sparkles, FolderOpen,
+  Sparkles, FolderOpen, X,
 } from 'lucide-react';
+
+const ONBOARDING_KEY = 'spacedocs-onboarding-done';
 
 interface Stats {
   documents: number;
@@ -33,6 +36,24 @@ export default function DashboardOverview() {
   });
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState('');
+  const [showOnboarding, setShowOnboarding] = useState(false);
+
+  useEffect(() => {
+    try {
+      setShowOnboarding(localStorage.getItem(ONBOARDING_KEY) !== '1');
+    } catch {
+      // Storage can be blocked. Then the short guide does not show.
+    }
+  }, []);
+
+  const closeOnboarding = () => {
+    setShowOnboarding(false);
+    try {
+      localStorage.setItem(ONBOARDING_KEY, '1');
+    } catch {
+      // Ignore blocked storage.
+    }
+  };
 
   const fetchStats = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -84,7 +105,8 @@ export default function DashboardOverview() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl p-8">
+    <div className="mx-auto max-w-6xl p-4 sm:p-8">
+      <PageTitle title="Overview" />
       <div className="mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="mb-1 text-xs font-medium uppercase tracking-widest text-primary">Overview</p>
@@ -102,6 +124,36 @@ export default function DashboardOverview() {
           </Link>
         </div>
       </div>
+
+      {showOnboarding && (
+        <section aria-labelledby="onboarding-title" className="glass-card relative mb-8 p-5 sm:p-6">
+          <button
+            type="button"
+            onClick={closeOnboarding}
+            aria-label="Close the getting started guide"
+            className="absolute right-3 top-3 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-tint/[0.06] hover:text-foreground"
+          >
+            <X className="h-4 w-4" />
+          </button>
+          <h2 id="onboarding-title" className="display-font mb-1 flex items-center gap-2 text-base font-semibold">
+            <Sparkles className="h-4 w-4 text-primary" />Getting started
+          </h2>
+          <p className="mb-4 text-xs text-muted-foreground">Three short steps to your first answer.</p>
+          <ol className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {[
+              { step: '1', title: 'Upload a document', text: 'Add a PDF, Word, TXT, or Markdown file on the Documents page.' },
+              { step: '2', title: 'Wait for the index', text: 'The app reads the text and pictures, then builds the search index.' },
+              { step: '3', title: 'Ask, summarize, translate', text: 'Open Chat for answers with page sources, or use Summaries and Translations.' },
+            ].map((s) => (
+              <li key={s.step} className="rounded-xl border border-tint/[0.07] bg-ink/20 p-4">
+                <span className="mb-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{s.step}</span>
+                <p className="text-sm font-medium">{s.title}</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{s.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {cards.map((c) => (

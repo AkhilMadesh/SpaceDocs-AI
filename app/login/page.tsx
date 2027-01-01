@@ -1,28 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { SaturnLogo } from '@/components/logo';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { supabase } from '@/lib/supabase';
+import { friendlyError } from '@/lib/errors';
+import { validateEmail, validatePassword } from '@/lib/validation';
+import { GoogleButton } from '@/components/google-button';
 import {
   Mail, Lock, Eye, EyeOff, ArrowRight, CircleAlert as AlertCircle, Loader as Loader2,
   MessageSquare, Image as ImageIcon, Languages,
 } from 'lucide-react';
-
-function friendlyError(message: string): string {
-  const text = message.toLowerCase();
-  if (text.includes('invalid login credentials')) return 'The email or password is not correct.';
-  if (text.includes('email not confirmed')) return 'Please confirm your email first. Check your inbox for the link.';
-  if (text.includes('failed to fetch') || text.includes('network')) {
-    return 'Cannot reach the server. Check your internet connection and try again.';
-  }
-  if (text.includes('too many requests') || text.includes('rate limit')) {
-    return 'Too many tries. Wait a minute and try again.';
-  }
-  return message;
-}
 
 const highlights = [
   { icon: MessageSquare, text: 'Chat with citations and page numbers' },
@@ -40,17 +30,13 @@ export default function LoginPage() {
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
 
-  const validateEmail = (val: string) => {
-    if (!val) return 'Email is required';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return 'Please enter a valid email address';
-    return '';
-  };
+  // A broken email link sends the user here with ?error=link.
+  useEffect(() => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('error') === 'link') {
+      setError('This link is no longer valid. Request a new one and try again.');
+    }
+  }, []);
 
-  const validatePassword = (val: string) => {
-    if (!val) return 'Password is required';
-    if (val.length < 6) return 'Password must be at least 6 characters';
-    return '';
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,7 +71,7 @@ export default function LoginPage() {
       <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
         <ThemeToggle />
       </div>
-      <div className="flex flex-1 items-center justify-center px-6 py-12">
+      <div id="main-content" className="flex flex-1 items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm animate-fade-in">
           <Link href="/" className="mb-10 flex items-center gap-2.5">
             <SaturnLogo size={36} />
@@ -96,11 +82,13 @@ export default function LoginPage() {
           <p className="mb-8 text-sm text-muted-foreground">Sign in to open your document workspace.</p>
 
           {error && (
-            <div className="mb-5 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400 animate-fade-in">
+            <div role="alert" className="mb-5 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400 animate-fade-in">
               <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
           )}
+
+          <GoogleButton onError={setError} />
 
           <form className="space-y-4" onSubmit={handleSubmit} noValidate>
             <div>

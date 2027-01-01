@@ -107,3 +107,16 @@ the README.
     `app/globals.css` give the glossy look.
 - Deploy note: manually deployed Edge Functions must be pasted as one file, so
   do not import shared files from other Edge Function folders.
+- Phase 3 (accounts) is done: `/reset-password`, `/auth/confirm` route, signup
+  "Check your email", Google sign-in, middleware with `@supabase/ssr`, Settings
+  name/password/delete account, `delete-account` Edge Function (the only one
+  that uses the service role key), shared friendly errors in `lib/errors.ts`.
+- Phase 4 (interface) is done: `components/ui/*` (Button, Input, Card, Modal,
+  Toast, Skeleton, EmptyState), skip link, focus trap in dialogs, aria labels,
+  screen reader live regions, drag-and-drop upload, document search/sort/filter,
+  delete confirms, copy/download for summaries and translations, 404 page, and a
+  short getting-started guide on the overview page.
+- Phase 5 is done: one `next.config.js` with security headers, ESLint,
+  `npm run typecheck`, Vitest unit tests in `tests/unit`, Playwright tests in
+  `tests/e2e`, CI in `.github/workflows/ci.yml`, `app/icon.svg`, metadata per
+  route, draft privacy and terms pages, accurate README, and `DEPLOY.md`.
